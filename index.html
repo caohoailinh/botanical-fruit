@@ -1369,7 +1369,18 @@ function writeBomSheet(ss, sheetName, bomArray) {
 
 // Hàm đọc riêng cho Dinh_Luong_Set: Trả về đầy đủ các key phổ biến để Frontend luôn đọc được
 function readBomSheet(ss, sheetName) {
-  var sheet = ss.getSheetByName(sheetName);
+  // 1. Tìm sheet không phân biệt chữ hoa, chữ thường và bỏ qua dấu cách thừa
+  var sheets = ss.getSheets();
+  var sheet = null;
+  var targetName = sheetName.toLowerCase().trim();
+  
+  for (var s = 0; s < sheets.length; s++) {
+    if (sheets[s].getName().toLowerCase().trim() === targetName) {
+      sheet = sheets[s];
+      break;
+    }
+  }
+  
   if (!sheet) return [];
   var data = sheet.getDataRange().getValues();
   if (data.length < 2) return [];
@@ -1383,12 +1394,16 @@ function readBomSheet(ss, sheetName) {
     var qtyVal = data[i][2];
 
     if (sId === '' || sId === null || sId === undefined) continue;
-    var key = String(sId);
+    var key = String(sId).trim();
 
     if (!grouped[key]) {
       grouped[key] = {
-        setId: sId,
-        SetId: sId,
+        // Bổ sung đầy đủ các tên key có thể dùng cho mã Set/Sản phẩm
+        setId: key,
+        SetId: key,
+        id: key,
+        productId: key,
+        maSet: key,
         items: []
       };
       orderKeys.push(key);
@@ -1401,6 +1416,7 @@ function readBomSheet(ss, sheetName) {
       nguyenLieuId: itemVal,
       items: itemVal,
       id: itemVal,
+      name: itemVal,
       qty: numQty,
       Qty: numQty,
       quantity: numQty,
