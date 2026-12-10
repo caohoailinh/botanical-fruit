@@ -1270,6 +1270,7 @@
             </button>
           </div>
           <pre id="apps-script-code" class="p-4 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed max-h-[520px] select-all">// Mã Google Apps Script tự động tạo 6 Sheet: Don_Hang, Nguyen_Lieu, Dinh_Luong_Set, Doi_Tuong, So_Kho_NXT, Danh_Muc_San_Pham
+// Mã Google Apps Script tự động tạo 6 Sheet: Don_Hang, Nguyen_Lieu, Dinh_Luong_Set, Doi_Tuong, So_Kho_NXT, Danh_Muc_San_Pham
 function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'pull';
@@ -1283,9 +1284,9 @@ function doGet(e) {
     status: 'ok',
     orders: readSheetData(ss, 'Don_Hang'),
     inventory: readSheetData(ss, 'Nguyen_Lieu'),
-    bom: readSheetData(ss, 'Dinh_Luong_Set'),
+    bom: readBomSheet(ss, 'Dinh_Luong_Set'), // Đọc 3 cột và gom nhóm lại theo SetId
     customers: readSheetData(ss, 'Doi_Tuong'),
-    stockLogs: readSheetData(ss, 'So_Kho_NXT'),
+    stockTransactions: readSheetData(ss, 'Lich_Su_Kho'),
     products: readSheetData(ss, 'Danh_Muc_San_Pham')
   };
   return ContentService.createTextOutput(JSON.stringify(result))
@@ -1299,9 +1300,9 @@ function doPost(e) {
     
     if (payload.orders) writeSheetData(ss, 'Don_Hang', payload.orders);
     if (payload.inventory) writeSheetData(ss, 'Nguyen_Lieu', payload.inventory);
-    if (payload.bom) writeSheetData(ss, 'Dinh_Luong_Set', payload.bom);
+    if (payload.bom) writeBomSheet(ss, 'Dinh_Luong_Set', payload.bom); // Tách thành 3 cột SetId, items, Qty
     if (payload.customers) writeSheetData(ss, 'Doi_Tuong', payload.customers);
-    if (payload.stockLogs) writeSheetData(ss, 'So_Kho_NXT', payload.stockLogs);
+    if (payload.stockTransactions) writeSheetData(ss, 'Lich_Su_Kho', payload.stockTransactions);
     if (payload.products) writeSheetData(ss, 'Danh_Muc_San_Pham', payload.products);
     
     return ContentService.createTextOutput(JSON.stringify({ status: 'ok', updatedAt: new Date().toISOString() }))
@@ -1310,6 +1311,106 @@ function doPost(e) {
     return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
   }
+}
+
+// Hàm ghi riêng cho Dinh_Luong_Set: Tự động nhận diện tên thuộc tính của items và Qty
+function writeBomSheet(ss, sheetName, bomArray) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) sheet = ss.insertSheet(sheetName);
+  sheet.clear();
+  if (!bomArray || bomArray.length === 0) return;
+
+  var headers = ['SetId', 'items', 'Qty'];
+  var rows = [headers];
+
+  for (var i = 0; i < bomArray.length; i++) {
+    var bomObj = bomArray[i];
+    var sId = bomObj.SetId || bomObj.setId || '';
+    var itemList = bomObj.items || [];
+
+    if (Array.isArray(itemList)) {
+      for (var j = 0; j < itemList.length; j++) {
+        var sub = itemList[j];
+        var itemVal = '';
+        var qtyVal = 0;
+
+        if (typeof sub === 'object' && sub !== null) {
+          // 1. Ưu tiên tìm theo các tên key phổ biến
+          itemVal = sub.items || sub.itemId || sub.materialId || sub.nguyenLieuId || sub.nguyenLieu || sub.maNL || sub.ingredientId || sub.code || sub.name || sub.id || '';
+          qtyVal = sub.Qty !== undefined ? sub.Qty : (sub.qty !== undefined ? sub.qty : (sub.quantity !== undefined ? sub.quantity : (sub.soLuong !== undefined ? sub.soLuong : (sub.amount !== undefined ? sub.amount : 0))));
+
+          // 2. Nếu vẫn trống (do tên key lạ), tự động lấy key có giá trị chuỗi làm items và key số làm Qty
+          if (itemVal === '') {
+            var keys = Object.keys(sub);
+            for (var k = 0; k < keys.length; k++) {
+              var val = sub[keys[k]];
+              if (typeof val === 'string' && val !== '' && itemVal === '') {
+                itemVal = val;
+              } else if (typeof val === 'number' && qtyVal === 0) {
+                qtyVal = val;
+              }
+            }
+          }
+        } else {
+          // Trường hợp sub chỉ là chuỗi đơn thuần
+          itemVal = String(sub);
+        }
+
+        rows.push([sId, itemVal, qtyVal]);
+      }
+    }
+  }
+
+  if (rows.length > 1) {
+    sheet.getRange(1, 1, rows.length, 3).setValues(rows);
+    sheet.getRange(1, 1, 1, 3).setFontWeight('bold').setBackground('#D2E4D9');
+  }
+}
+
+// Hàm đọc riêng cho Dinh_Luong_Set: Trả về đầy đủ các key phổ biến để Frontend luôn đọc được
+function readBomSheet(ss, sheetName) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return [];
+  var data = sheet.getDataRange().getValues();
+  if (data.length < 2) return [];
+
+  var grouped = {};
+  var orderKeys = [];
+
+  for (var i = 1; i < data.length; i++) {
+    var sId = data[i][0];
+    var itemVal = data[i][1];
+    var qtyVal = data[i][2];
+
+    if (sId === '' || sId === null || sId === undefined) continue;
+    var key = String(sId);
+
+    if (!grouped[key]) {
+      grouped[key] = {
+        setId: sId,
+        SetId: sId,
+        items: []
+      };
+      orderKeys.push(key);
+    }
+
+    var numQty = Number(qtyVal) || 0;
+    grouped[key].items.push({
+      itemId: itemVal,
+      materialId: itemVal,
+      nguyenLieuId: itemVal,
+      items: itemVal,
+      id: itemVal,
+      qty: numQty,
+      Qty: numQty,
+      quantity: numQty,
+      soLuong: numQty
+    });
+  }
+
+  return orderKeys.map(function(k) {
+    return grouped[k];
+  });
 }
 
 function writeSheetData(ss, sheetName, dataArray) {
