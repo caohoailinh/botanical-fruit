@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreshMix 39K ERP - Quản Lý Kinh Doanh Hộp Trái Cây Mix & Google Sheets</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            sage: {
+              50: '#F7FAF8',
+              100: '#EBF3EE',
+              200: '#D2E4D9',
+              500: '#4A7864',
+              700: '#2D4A3E',
+              800: '#233B31',
+              900: '#1A2D25',
+            },
+            terracotta: {
+              50: '#FDF5ED',
+              100: '#FAE7D4',
+              500: '#D9822B',
+              600: '#B86A1E',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F7FAF8;
+      color: #1A2421;
+      font-family: 'Inter', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F3;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C4D6CC;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9EB8AA;
+    }
+    /* Print Slip Styling */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-slip-area, #print-slip-area * {
+        visibility: visible;
+      }
+      #print-slip-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 80mm;
+        padding: 10px;
+        background: white;
+        color: black;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Mobile Header -->
+  <header class="md:hidden bg-sage-700 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-terracotta-500 flex items-center justify-center text-white font-bold shadow-sm">
+        <i class="fa-solid fa-apple-whole"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-base leading-tight">FreshMix 39K</h1>
+        <p class="text-[11px] text-sage-200">Quản lý Trái Cây Mix</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="mobile-sync-badge" class="text-[11px] px-2 py-1 rounded-full bg-sage-800 text-sage-200 flex items-center gap-1">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span> Local
+      </span>
+      <button onclick="toggleMobileMenu()" class="p-2 rounded-lg bg-sage-800 hover:bg-sage-900 text-white">
+        <i class="fa-solid fa-bars text-lg"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-sage-700 text-white transform -translate-x-full md:translate-x-0 md:static md:flex-shrink-0 transition-transform duration-200 ease-in-out flex flex-col justify-between shadow-lg md:shadow-none">
+    <div>
+      <!-- Brand Logo -->
+      <div class="p-5 border-b border-sage-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-terracotta-500 flex items-center justify-center text-white text-lg font-bold shadow">
+            <i class="fa-solid fa-leaf"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-lg tracking-tight">FreshMix 39K</h1>
+            <p class="text-xs text-sage-200">Botanical Fruit ERP</p>
+          </div>
+        </div>
+        <button onclick="toggleMobileMenu()" class="md:hidden text-sage-200 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="p-3 space-y-1.5" id="main-nav">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors bg-sage-800 text-white">
+          <i class="fa-solid fa-chart-pie w-5 text-center text-terracotta-500"></i>
+          <span>Tổng Quan & Báo Cáo</span>
+        </button>
+
+        <button onclick="switchTab('orders')" data-tab="orders" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-sage-100 hover:bg-sage-800/70 transition-colors">
+          <div class="flex items-center gap-3">
+            <i class="fa-solid fa-basket-shopping w-5 text-center"></i>
+            <span>Đơn Hàng & Gom Đơn</span>
+          </div>
+          <span id="pending-order-badge" class="bg-terracotta-500 text-white text-xs font-bold px-2 py-0.5 rounded-full hidden">0</span>
+        </button>
+
+        <button onclick="switchTab('bom')" data-tab="bom" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-sage-100 hover:bg-sage-800/70 transition-colors">
+          <i class="fa-solid fa-scale-balanced w-5 text-center"></i>
+          <span>Định Lượng & Giá Vốn</span>
+        </button>
+
+        <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-sage-100 hover:bg-sage-800/70 transition-colors">
+          <div class="flex items-center gap-3">
+            <i class="fa-solid fa-boxes-stacked w-5 text-center"></i>
+            <span>Giá Nhập & Tồn Kho</span>
+          </div>
+          <span id="low-stock-badge" class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full hidden">0</span>
+        </button>
+
+        <button onclick="switchTab('crm')" data-tab="crm" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-sage-100 hover:bg-sage-800/70 transition-colors">
+          <i class="fa-solid fa-users w-5 text-center"></i>
+          <span>Cư Dân & Combo Tuần</span>
+        </button>
+
+        <button onclick="switchTab('sheets')" data-tab="sheets" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-sage-100 hover:bg-sage-800/70 transition-colors">
+          <i class="fa-solid fa-table w-5 text-center"></i>
+          <span>Kết Nối Google Sheets</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Sync Status Card at Bottom of Sidebar -->
+    <div class="p-4 m-3 rounded-xl bg-sage-800/90 border border-sage-500/30">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-xs font-semibold text-sage-200">Trạng thái dữ liệu</span>
+        <span id="sync-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+      </div>
+      <p id="sync-status-text" class="text-xs text-white font-medium mb-2.5">Chế độ LocalStorage</p>
+      <div class="flex gap-1.5">
+        <button onclick="syncPushToSheets()" class="flex-1 bg-sage-700 hover:bg-sage-500 text-white text-xs py-1.5 px-2 rounded-lg font-medium transition flex items-center justify-center gap-1 border border-sage-500/40" title="Đẩy dữ liệu lên Google Sheets">
+          <i class="fa-solid fa-cloud-arrow-up"></i> Đẩy
+        </button>
+        <button onclick="syncPullFromSheets()" class="flex-1 bg-terracotta-500 hover:bg-terracotta-600 text-white text-xs py-1.5 px-2 rounded-lg font-medium transition flex items-center justify-center gap-1" title="Tải dữ liệu từ Google Sheets">
+          <i class="fa-solid fa-cloud-arrow-down"></i> Tải về
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Sidebar Overlay on Mobile -->
+  <div id="sidebar-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black/40 z-30 hidden md:hidden"></div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 min-w-0 p-4 md:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-content space-y-6">
+      <!-- Header & Filters -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-gray-900">Tổng Quan Kinh Doanh</h2>
+          <p class="text-sm text-gray-500 mt-0.5">Theo dõi doanh thu, giá vốn COGS thực tế và biên lợi nhuận từng Set</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="dashboard-filter" onchange="renderDashboard()" class="bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-sage-500">
+            <option value="today">Hôm nay</option>
+            <option value="7days">7 ngày qua</option>
+            <option value="month" selected>Tháng này</option>
+            <option value="all">Tất cả thời gian</option>
+          </select>
+          <button onclick="exportOrdersCSV()" class="bg-white hover:bg-gray-50 text-sage-700 border border-gray-200 px-3.5 py-2 rounded-xl text-sm font-medium transition flex items-center gap-2 shadow-xs">
+            <i class="fa-solid fa-file-excel text-emerald-600"></i>
+            <span>Xuất CSV</span>
+          </button>
+          <button onclick="switchTab('orders')" class="bg-terracotta-500 hover:bg-terracotta-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 shadow-xs">
+            <i class="fa-solid fa-plus"></i>
+            <span>Tạo đơn mới</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards (5 Cards) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-500 uppercase tracking-wider">Doanh thu thuần</span>
+            <span class="w-8 h-8 rounded-lg bg-sage-100 text-sage-700 flex items-center justify-center"><i class="fa-solid fa-sack-dollar"></i></span>
+          </div>
+          <div id="kpi-revenue" class="text-2xl font-bold text-gray-900 tabular-nums">0đ</div>
+          <p id="kpi-revenue-sub" class="text-xs text-gray-500 mt-1">Sau trừ chiết khấu App</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-500 uppercase tracking-wider">Tổng giá vốn (COGS)</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-receipt"></i></span>
+          </div>
+          <div id="kpi-cogs" class="text-2xl font-bold text-gray-900 tabular-nums">0đ</div>
+          <p class="text-xs text-gray-500 mt-1">Trái cây + Bao bì + Muối</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-500 uppercase tracking-wider">Lợi nhuận gộp</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-up"></i></span>
+          </div>
+          <div id="kpi-profit" class="text-2xl font-bold text-emerald-600 tabular-nums">0đ</div>
+          <p id="kpi-margin-text" class="text-xs text-emerald-600 font-medium mt-1">Biên lãi: 0%</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-500 uppercase tracking-wider">Sản lượng bán</span>
+            <span class="w-8 h-8 rounded-lg bg-terracotta-50 text-terracotta-500 flex items-center justify-center"><i class="fa-solid fa-box-open"></i></span>
+          </div>
+          <div id="kpi-boxes" class="text-2xl font-bold text-gray-900 tabular-nums">0 hộp</div>
+          <p id="kpi-orders-count" class="text-xs text-gray-500 mt-1">Từ 0 đơn hoàn thành</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-500 uppercase tracking-wider">Tỷ lệ COGS / DT</span>
+            <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-percent"></i></span>
+          </div>
+          <div id="kpi-cogs-ratio" class="text-2xl font-bold text-gray-900 tabular-nums">0%</div>
+          <p id="kpi-cogs-status" class="text-xs text-emerald-600 mt-1">Mục tiêu an toàn &le; 52%</p>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Bar Chart: Doanh thu & Lợi nhuận -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-gray-100 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-gray-900">Biểu Đồ Doanh Thu & Lợi Nhuận Gộp</h3>
+              <p class="text-xs text-gray-500">Thống kê theo ngày bán hàng</p>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="revenueChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Doughnut Chart: Cơ cấu Set bán ra -->
+        <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs flex flex-col">
+          <div class="mb-4">
+            <h3 class="font-bold text-gray-900">Cơ Cấu Sản Phẩm Bán Ra</h3>
+            <p class="text-xs text-gray-500">Tỷ trọng doanh thu theo từng Set</p>
+          </div>
+          <div class="relative h-56 w-full flex-1 flex items-center justify-center">
+            <canvas id="setMixChart"></canvas>
+          </div>
+          <div id="set-legend-list" class="mt-3 space-y-1.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Quick Summary Table by Set -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-gray-100 flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-gray-900">Hiệu Quả Kinh Doanh Từng Dòng Sản Phẩm</h3>
+            <p class="text-xs text-gray-500">Giá vốn cập nhật tự động theo bảng giá chợ đầu mối hiện tại</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-sage-50 text-gray-600 font-semibold text-xs uppercase">
+              <tr>
+                <th class="px-5 py-3">Sản phẩm / Set</th>
+                <th class="px-5 py-3 text-right">Giá bán</th>
+                <th class="px-5 py-3 text-right">Giá vốn/hộp</th>
+                <th class="px-5 py-3 text-right">Lãi gộp/hộp</th>
+                <th class="px-5 py-3 text-right">% COGS</th>
+                <th class="px-5 py-3 text-right">Đã bán</th>
+                <th class="px-5 py-3 text-right">Tổng lãi gộp</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-set-table" class="divide-y divide-gray-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ORDERS (POS & GOM ĐƠN) ==================== -->
+    <section id="tab-orders" class="tab-content hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-gray-900">Quản Lý Đơn Hàng & Gom Đơn</h2>
+          <p class="text-sm text-gray-500 mt-0.5">Lên đơn nhanh cho cư dân chung cư, Zalo, Facebook và App giao đồ ăn</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form Lên Đơn Nhanh (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-gray-100 shadow-xs h-fit">
+          <h3 class="font-bold text-gray-900 text-base mb-4 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-terracotta-100 text-terracotta-600 flex items-center justify-center text-sm"><i class="fa-solid fa-cart-plus"></i></span>
+            <span>Tạo Đơn Hàng Mới</span>
+          </h3>
+
+          <form id="new-order-form" onsubmit="handleCreateOrder(event)" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Mã căn / Tên khách *</label>
+                <input type="text" id="ord-customer" required placeholder="VD: A12.05 - Chị Lan" list="customer-datalist" onchange="autoFillCustomerPhone()" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+                <datalist id="customer-datalist"></datalist>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Số điện thoại</label>
+                <input type="text" id="ord-phone" placeholder="0909..." class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Kênh bán hàng</label>
+                <select id="ord-channel" onchange="recalculateOrderForm()" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+                  <option value="Zalo Cư Dân">Zalo Cư Dân</option>
+                  <option value="Facebook Group">Facebook Group</option>
+                  <option value="Khách lẻ / Trực tiếp">Khách lẻ / Trực tiếp</option>
+                  <option value="GrabFood / ShopeeFood">GrabFood / ShopeeFood (-25%)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 mb-1">Khung giờ giao</label>
+                <select id="ord-slot" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sage-500">
+                  <option value="11h30 Trưa">11h30 Trưa (Văn phòng)</option>
+                  <option value="17h30 Chiều" selected>17h30 Chiều (Cư dân)</option>
+                  <option value="07h30 Sáng">07h30 Sáng (Combo Tuần)</option>
+                  <option value="Giao ngay">Giao ngay</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Danh sách chọn Set sản phẩm -->
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-2">Chọn Set Trái Cây (Bấm +/-)</label>
+              <div id="order-product-selector" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Ghi chú đơn hàng</label>
+              <input type="text" id="ord-note" placeholder="VD: Thêm 1 bịch muối xí muội, giao sảnh B..." class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+            </div>
+
+            <!-- Tóm tắt tính tiền tự động -->
+            <div class="bg-sage-50 rounded-xl p-3.5 space-y-1.5 text-sm border border-sage-200/70">
+              <div class="flex justify-between text-gray-600">
+                <span>Tổng số lượng:</span>
+                <span id="form-total-qty" class="font-semibold text-gray-900 tabular-nums">0 hộp</span>
+              </div>
+              <div class="flex justify-between text-gray-600">
+                <span>Tiền hàng:</span>
+                <span id="form-subtotal" class="font-semibold text-gray-900 tabular-nums">0đ</span>
+              </div>
+              <div class="flex justify-between text-gray-600">
+                <span>Phí ship nội khu <span class="text-xs text-emerald-600">(Freeship &ge; 2 hộp)</span>:</span>
+                <span id="form-shipping" class="font-semibold text-gray-900 tabular-nums">0đ</span>
+              </div>
+              <div id="form-app-fee-row" class="hidden flex justify-between text-amber-700 text-xs">
+                <span>Chiết khấu sàn App (25%):</span>
+                <span id="form-app-fee" class="font-semibold tabular-nums">-0đ</span>
+              </div>
+              <div class="pt-2 border-t border-sage-200 flex justify-between items-center">
+                <span class="font-bold text-gray-900">Khách thanh toán:</span>
+                <span id="form-grand-total" class="text-lg font-bold text-terracotta-600 tabular-nums">0đ</span>
+              </div>
+              <div class="flex justify-between text-xs text-emerald-700 pt-0.5">
+                <span>Lãi gộp dự kiến đơn này:</span>
+                <span id="form-est-profit" class="font-bold tabular-nums">0đ</span>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full bg-sage-700 hover:bg-sage-800 text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-sm flex items-center justify-center gap-2">
+              <i class="fa-solid fa-check"></i>
+              <span>Xác Nhận Lên Đơn</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Danh Sách Đơn Hàng (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Filter Bar -->
+          <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5" id="order-status-tabs">
+              <button onclick="filterOrders('ALL')" data-status="ALL" class="ord-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sage-700 text-white">Tất cả</button>
+              <button onclick="filterOrders('Chờ đóng hộp')" data-status="Chờ đóng hộp" class="ord-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200">Chờ đóng hộp</button>
+              <button onclick="filterOrders('Đang giao')" data-status="Đang giao" class="ord-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200">Đang giao</button>
+              <button onclick="filterOrders('Hoàn thành')" data-status="Hoàn thành" class="ord-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200">Hoàn thành</button>
+              <button onclick="filterOrders('Hủy')" data-status="Hủy" class="ord-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200">Đã hủy</button>
+            </div>
+
+            <select id="order-slot-filter" onchange="renderOrdersList()" class="px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-medium bg-white text-gray-700">
+              <option value="ALL">Tất cả khung giờ</option>
+              <option value="07h30 Sáng">07h30 Sáng</option>
+              <option value="11h30 Trưa">11h30 Trưa</option>
+              <option value="17h30 Chiều">17h30 Chiều</option>
+              <option value="Giao ngay">Giao ngay</option>
+            </select>
+          </div>
+
+          <!-- Orders List Container -->
+          <div id="orders-list-container" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: BOM & RECIPE COSTING ==================== -->
+    <section id="tab-bom" class="tab-content hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-gray-900">Công Thức Định Lượng & Giá Vốn (BOM)</h2>
+          <p class="text-sm text-gray-500 mt-0.5">Thiết lập định lượng gram từng loại quả & bao bì. Giá vốn tự động cập nhật khi giá chợ thay đổi.</p>
+        </div>
+      </div>
+
+      <!-- Set Selector Cards -->
+      <div id="bom-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <!-- Detailed BOM Editor -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 id="bom-editor-title" class="font-bold text-gray-900 text-lg">Chi Tiết Định Lượng: Set 1 - Mix Nhập Khẩu Mini</h3>
+            <p id="bom-editor-subtitle" class="text-xs text-gray-500 mt-0.5">Điều chỉnh gram hoặc thêm nguyên liệu mới cho set này</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="bom-set-select" onchange="selectBomSet(this.value)" class="px-3.5 py-2 border border-gray-200 rounded-xl text-sm font-semibold text-sage-700 bg-sage-50">
+              <option value="SET1">Set 1: Mix Nhập Khẩu Mini (39K)</option>
+              <option value="SET2">Set 2: Mix Đặc Sản Việt Nam (39K)</option>
+              <option value="SET3">Set 3: Mix Lắc Muối Ăn Vặt (39K)</option>
+              <option value="SET4">Set 4: Mix Theo Mùa Tuyển Chọn (39K)</option>
+              <option value="SIZE_L">Hộp Size Lớn Gia Đình (69K)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-sage-50 text-gray-600 font-semibold text-xs uppercase">
+              <tr>
+                <th class="px-5 py-3">Nguyên liệu / Bao bì</th>
+                <th class="px-5 py-3">Phân loại</th>
+                <th class="px-5 py-3 text-right">Giá vốn thực tế</th>
+                <th class="px-5 py-3 text-right">Định lượng (gram / cái)</th>
+                <th class="px-5 py-3 text-right">Thành tiền vốn</th>
+                <th class="px-5 py-3 text-center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="bom-items-table" class="divide-y divide-gray-100 tabular-nums"></tbody>
+            <tfoot class="bg-sage-50/70 font-bold text-gray-900 tabular-nums">
+              <tr>
+                <td colspan="3" class="px-5 py-3.5">TỔNG CỘNG 1 HỘP</td>
+                <td id="bom-total-weight" class="px-5 py-3.5 text-right text-sage-700">0g trái cây</td>
+                <td id="bom-total-cost" class="px-5 py-3.5 text-right text-terracotta-600 text-base">0đ</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Add Ingredient to Set Bar -->
+        <div class="p-4 bg-gray-50 border-t border-gray-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <select id="bom-add-ing-select" class="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white"></select>
+          <input type="number" id="bom-add-qty" placeholder="Định lượng (gram hoặc cái)" min="1" class="w-full sm:w-48 px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white" />
+          <button onclick="addIngredientToBom()" class="bg-sage-700 hover:bg-sage-800 text-white px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>Thêm vào Set</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: INVENTORY & SHRINKAGE ==================== -->
+    <section id="tab-inventory" class="tab-content hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-gray-900">Bảng Giá Nhập & Tồn Kho Nguyên Liệu</h2>
+          <p class="text-sm text-gray-500 mt-0.5">Cập nhật giá sỉ chợ đầu mối, tỷ lệ hao hụt tỉa cuống/lọc trái và tồn kho thực tế</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openStockModal('IN')" class="bg-sage-700 hover:bg-sage-800 text-white px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 shadow-xs">
+            <i class="fa-solid fa-truck-ramp-box"></i>
+            <span>Nhập Kho Sáng</span>
+          </button>
+          <button onclick="openStockModal('LOSS')" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 shadow-xs">
+            <i class="fa-solid fa-trash-can-arrow-up"></i>
+            <span>Báo Hao Hụt / Hỏng</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Inventory Table -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex gap-2">
+            <button onclick="filterInventory('ALL')" data-cat="ALL" class="inv-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sage-700 text-white">Tất cả (18)</button>
+            <button onclick="filterInventory('Trái cây')" data-cat="Trái cây" class="inv-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600">Trái cây tươi</button>
+            <button onclick="filterInventory('Bao bì')" data-cat="Bao bì" class="inv-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600">Bao bì & Muối chấm</button>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+            <input type="text" id="inv-search" oninput="renderInventoryTable()" placeholder="Tìm tên trái cây, bao bì..." class="w-full pl-8 pr-3 py-1.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-sage-50 text-gray-600 font-semibold text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3">Mã / Tên nguyên liệu</th>
+                <th class="px-4 py-3">ĐVT</th>
+                <th class="px-4 py-3 text-right">Giá nhập sỉ</th>
+                <th class="px-4 py-3 text-right">% Hao hụt</th>
+                <th class="px-4 py-3 text-right">Giá vốn sau hao hụt</th>
+                <th class="px-4 py-3 text-right">Tồn kho</th>
+                <th class="px-4 py-3 text-center">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body" class="divide-y divide-gray-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: CRM & COMBO TUẦN ==================== -->
+    <section id="tab-crm" class="tab-content hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-gray-900">Cư Dân Chung Cư & Gói Combo Tuần</h2>
+          <p class="text-sm text-gray-500 mt-0.5">Quản lý lịch giao gói Combo Tuần (5 hộp/tuần - 185K) và tích điểm đổi quà (5 tặng 1)</p>
+        </div>
+        <button onclick="openCustomerModal()" class="bg-terracotta-500 hover:bg-terracotta-600 text-white px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 shadow-xs">
+          <i class="fa-solid fa-user-plus"></i>
+          <span>Thêm Khách / Đăng Ký Combo Tuần</span>
+        </button>
+      </div>
+
+      <!-- Active Weekly Subscriptions Highlight -->
+      <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs">
+        <h3 class="font-bold text-gray-900 mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-calendar-check text-terracotta-500"></i>
+          <span>Khách Đang Chạy Gói Combo Tuần (5 Hộp / 185.000đ)</span>
+        </h3>
+        <div id="weekly-sub-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- All Residents Table -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+          <h3 class="font-bold text-gray-900">Danh Bạ Cư Dân & Tích Điểm Thân Thiết</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-sage-50 text-gray-600 font-semibold text-xs uppercase">
+              <tr>
+                <th class="px-5 py-3">Khách hàng / Mã căn</th>
+                <th class="px-5 py-3">Số điện thoại</th>
+                <th class="px-5 py-3">Gu trái cây yêu thích</th>
+                <th class="px-5 py-3 text-center">Gói Combo Tuần</th>
+                <th class="px-5 py-3 text-center">Điểm tích lũy (5 tặng 1)</th>
+                <th class="px-5 py-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="crm-table-body" class="divide-y divide-gray-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: GOOGLE SHEETS SYNC ==================== -->
+    <section id="tab-sheets" class="tab-content hidden space-y-6">
+      <div>
+        <h2 class="text-2xl font-bold text-gray-900">Kết Nối & Đồng Bộ Google Sheets</h2>
+        <p class="text-sm text-gray-500 mt-0.5">Lưu trữ dữ liệu đám mây miễn phí trên Google Drive của bạn và truy cập từ nhiều thiết bị</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Configuration Panel (5 cols) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs space-y-4">
+            <h3 class="font-bold text-gray-900 flex items-center gap-2">
+              <i class="fa-solid fa-link text-sage-700"></i>
+              <span>Cấu Hình Web App URL</span>
+            </h3>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">Google Apps Script Web App URL</label>
+              <input type="url" id="gs-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+              <p class="text-[11px] text-gray-500 mt-1">Dán đường link Web App sau khi Deploy từ Google Sheets của bạn.</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="gs-auto-sync" onchange="saveSheetConfig()" class="w-4 h-4 text-sage-700 rounded border-gray-300 focus:ring-sage-500" />
+              <label for="gs-auto-sync" class="text-xs font-medium text-gray-700">Tự động đẩy lên Google Sheet mỗi khi có đơn hàng/nhập kho mới</label>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+              <button onclick="saveAndTestSheetConnection()" class="col-span-2 bg-sage-700 hover:bg-sage-800 text-white py-2.5 px-4 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-plug-circle-check"></i>
+                <span>Lưu & Kiểm Tra Kết Nối</span>
+              </button>
+              <button onclick="syncPushToSheets()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span>Đẩy Dữ Liệu Lên (Push)</span>
+              </button>
+              <button onclick="syncPullFromSheets()" class="bg-terracotta-500 hover:bg-terracotta-600 text-white py-2 px-3 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-cloud-arrow-down"></i>
+                <span>Tải Dữ Liệu Về (Pull)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Guide Steps -->
+          <div class="bg-sage-50 rounded-2xl p-5 border border-sage-200 space-y-3">
+            <h4 class="font-bold text-sage-900 text-sm">Hướng dẫn cài đặt trong 2 phút:</h4>
+            <ol class="text-xs text-sage-800 space-y-2 list-decimal list-inside leading-relaxed">
+              <li>Tạo một file <strong>Google Sheets</strong> mới trên Google Drive của bạn.</li>
+              <li>Trên thanh menu, chọn <strong>Tiện ích mở rộng (Extensions) &rarr; Apps Script</strong>.</li>
+              <li>Xóa hết mã mặc định, dán toàn bộ đoạn mã bên phải vào và bấm <strong>Lưu (Ctrl+S)</strong>.</li>
+              <li>Bấm nút <strong>Triển khai (Deploy) &rarr; Tùy chọn triển khai mới (New deployment)</strong> &rarr; Chọn loại <strong>Ứng dụng web (Web app)</strong> &rarr; Quyền truy cập: <strong>Bất kỳ ai (Anyone)</strong> &rarr; Copy URL dán sang ô bên trên!</li>
+            </ol>
+            <div class="pt-2 border-t border-sage-200 flex justify-between items-center">
+              <span class="text-[11px] text-sage-700">Cần dữ liệu mẫu để test thử?</span>
+              <button onclick="resetDemoData()" class="text-xs font-semibold text-terracotta-600 hover:underline">Khôi phục dữ liệu mẫu</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Apps Script Code Box (7 cols) -->
+        <div class="lg:col-span-7 bg-gray-900 rounded-2xl overflow-hidden shadow-xs flex flex-col">
+          <div class="px-4 py-3 bg-gray-800 flex items-center justify-between border-b border-gray-700">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-red-500"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+              <span class="text-xs font-mono text-gray-300 ml-2">Code.gs (Google Apps Script)</span>
+            </div>
+            <button onclick="copyAppsScriptCode()" class="bg-terracotta-500 hover:bg-terracotta-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+              <i class="fa-regular fa-copy"></i>
+              <span>Sao chép mã</span>
+            </button>
+          </div>
+          <pre id="apps-script-code" class="p-4 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed max-h-[520px] select-all">// Mã Google Apps Script tự động tạo 4 Sheet: Don_Hang, Nguyen_Lieu, Dinh_Luong_Set, Khach_Hang
+function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'pull';
+  
+  if (action === 'ping') {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', message: 'Kết nối Google Sheets thành công!' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  
+  var result = {
+    status: 'ok',
+    orders: readSheetData(ss, 'Don_Hang'),
+    inventory: readSheetData(ss, 'Nguyen_Lieu'),
+    bom: readSheetData(ss, 'Dinh_Luong_Set'),
+    customers: readSheetData(ss, 'Khach_Hang')
+  };
+  return ContentService.createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    
+    if (payload.orders) writeSheetData(ss, 'Don_Hang', payload.orders);
+    if (payload.inventory) writeSheetData(ss, 'Nguyen_Lieu', payload.inventory);
+    if (payload.bom) writeSheetData(ss, 'Dinh_Luong_Set', payload.bom);
+    if (payload.customers) writeSheetData(ss, 'Khach_Hang', payload.customers);
+    
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', updatedAt: new Date().toISOString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function writeSheetData(ss, sheetName, dataArray) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) sheet = ss.insertSheet(sheetName);
+  sheet.clear();
+  if (!dataArray || dataArray.length === 0) return;
+  
+  var headers = Object.keys(dataArray[0]);
+  var rows = [headers];
+  for (var i = 0; i < dataArray.length; i++) {
+    var row = headers.map(function(h) {
+      var val = dataArray[i][h];
+      return (typeof val === 'object' && val !== null) ? JSON.stringify(val) : (val === undefined ? '' : val);
+    });
+    rows.push(row);
+  }
+  sheet.getRange(1, 1, rows.length, headers.length).setValues(rows);
+  sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#D2E4D9');
+}
+
+function readSheetData(ss, sheetName) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return [];
+  var data = sheet.getDataRange().getValues();
+  if (data.length < 2) return [];
+  var headers = data[0];
+  var list = [];
+  for (var i = 1; i < data.length; i++) {
+    var obj = {};
+    for (var j = 0; j < headers.length; j++) {
+      var val = data[i][j];
+      if (typeof val === 'string' && (val.startsWith('[') || val.startsWith('{'))) {
+        try { val = JSON.parse(val); } catch(e) {}
+      }
+      obj[headers[j]] = val;
+    }
+    list.push(obj);
+  }
+  return list;
+}</pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Stock In / Loss Modal -->
+  <div id="stock-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <h3 id="stock-modal-title" class="font-bold text-gray-900 text-lg">Nhập Kho Nguyên Liệu</h3>
+        <button onclick="closeModal('stock-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="handleStockTransaction(event)" class="space-y-4">
+        <input type="hidden" id="stock-tx-type" value="IN" />
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Chọn nguyên liệu / bao bì</label>
+          <select id="stock-ing-select" onchange="onStockIngChange()" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label id="stock-qty-label" class="block text-xs font-semibold text-gray-700 mb-1">Số lượng nhập (kg / cái)</label>
+            <input type="number" id="stock-qty-input" step="0.1" min="0.1" required class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm" />
+          </div>
+          <div id="stock-price-group">
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Giá nhập mới (đ/kg hoặc cái)</label>
+            <input type="number" id="stock-price-input" step="500" min="0" required class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('stock-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100">Hủy</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-sage-700 hover:bg-sage-800 text-white">Xác Nhận</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Customer / Weekly Subscription Modal -->
+  <div id="customer-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <h3 class="font-bold text-gray-900 text-lg">Thêm Cư Dân / Đăng Ký Combo Tuần</h3>
+        <button onclick="closeModal('customer-modal')" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="handleSaveCustomer(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Tên khách hàng & Mã căn hộ *</label>
+          <input type="text" id="cust-name" required placeholder="VD: B08.12 - Chị Mai" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Số điện thoại / Zalo *</label>
+          <input type="text" id="cust-phone" required placeholder="0908..." class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Gu trái cây yêu thích</label>
+          <input type="text" id="cust-pref" placeholder="VD: Thích ngọt, không ăn cóc, hay lấy Set 1" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm" />
+        </div>
+        <div class="bg-terracotta-50 p-3 rounded-xl border border-terracotta-100 space-y-2">
+          <label class="flex items-center gap-2 text-xs font-bold text-terracotta-600 cursor-pointer">
+            <input type="checkbox" id="cust-weekly-active" class="w-4 h-4 rounded text-terracotta-500" />
+            <span>Đăng ký Gói Combo Tuần (5 hộp/tuần - 185.000đ)</span>
+          </label>
+          <p class="text-[11px] text-gray-600 pl-6">Tự động tạo 1 đơn Combo Tuần 185K và theo dõi tiến độ giao 0/5 hộp.</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('customer-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100">Hủy</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-terracotta-500 hover:bg-terracotta-600 text-white">Lưu Thông Tin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden Print Receipt Slip Area -->
+  <div id="print-slip-area" class="hidden"></div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // ==================== 1. INITIAL DEFAULT DATA ====================
+    const DEFAULT_INVENTORY = [
+      { id: 'TC01', name: 'Táo đỏ mini (Envy/Gala)', category: 'Trái cây', unit: 'kg', price: 65000, lossPct: 5, stock: 8.5, minStock: 3 },
+      { id: 'TC02', name: 'Quýt Úc / Quýt đường', category: 'Trái cây', unit: 'kg', price: 42000, lossPct: 5, stock: 10.0, minStock: 3 },
+      { id: 'TC03', name: 'Kiwi xanh nhập khẩu', category: 'Trái cây', unit: 'kg', price: 85000, lossPct: 5, stock: 5.0, minStock: 2 },
+      { id: 'TC04', name: 'Nho đen/xanh không hạt', category: 'Trái cây', unit: 'kg', price: 110000, lossPct: 8, stock: 6.2, minStock: 2 },
+      { id: 'TC05', name: 'Dâu tây Đà Lạt size vừa', category: 'Trái cây', unit: 'kg', price: 140000, lossPct: 10, stock: 2.5, minStock: 1.5 },
+      { id: 'TC06', name: 'Ổi nữ hoàng giòn', category: 'Trái cây', unit: 'kg', price: 18000, lossPct: 5, stock: 12.0, minStock: 4 },
+      { id: 'TC07', name: 'Mận đỏ An Phước', category: 'Trái cây', unit: 'kg', price: 32000, lossPct: 6, stock: 7.5, minStock: 3 },
+      { id: 'TC08', name: 'Nhãn xuồng cơm vàng', category: 'Trái cây', unit: 'kg', price: 38000, lossPct: 8, stock: 6.0, minStock: 2 },
+      { id: 'TC09', name: 'Cóc bao tử tươi', category: 'Trái cây', unit: 'kg', price: 22000, lossPct: 8, stock: 8.0, minStock: 3 },
+      { id: 'TC10', name: 'Táo xanh mini Phan Rang', category: 'Trái cây', unit: 'kg', price: 25000, lossPct: 6, stock: 7.0, minStock: 2.5 },
+      { id: 'TC11', name: 'Chôm chôm Thái/nhãn', category: 'Trái cây', unit: 'kg', price: 30000, lossPct: 8, stock: 6.5, minStock: 2.5 },
+      { id: 'TC12', name: 'Măng cụt Lái Thiêu (Mùa)', category: 'Trái cây', unit: 'kg', price: 55000, lossPct: 8, stock: 4.0, minStock: 2 },
+      { id: 'TC13', name: 'Hồng giòn Đà Lạt', category: 'Trái cây', unit: 'kg', price: 35000, lossPct: 5, stock: 5.5, minStock: 2 },
+      // Bao bì & Muối chấm
+      { id: 'BB01', name: 'Hộp PET trong / Kraft nắp kính', category: 'Bao bì', unit: 'cái', price: 1800, lossPct: 1, stock: 250, minStock: 50 },
+      { id: 'BB02', name: 'Giấy rơm lót chống dập', category: 'Bao bì', unit: 'cái', price: 350, lossPct: 2, stock: 300, minStock: 50 },
+      { id: 'BB03', name: 'Tem decal thương hiệu', category: 'Bao bì', unit: 'cái', price: 250, lossPct: 1, stock: 400, minStock: 80 },
+      { id: 'BB04', name: 'Gói muối tôm / muối xí muội', category: 'Bao bì', unit: 'cái', price: 450, lossPct: 1, stock: 350, minStock: 60 },
+      { id: 'BB05', name: 'Túi xách quai chữ T / Kraft', category: 'Bao bì', unit: 'cái', price: 400, lossPct: 1, stock: 280, minStock: 50 }
+    ];
+
+    const PRODUCTS_META = [
+      { id: 'SET1', name: 'Set 1: Mix Nhập Khẩu Mini', price: 39000, badge: 'Bán chạy', color: '#2D4A3E' },
+      { id: 'SET2', name: 'Set 2: Mix Đặc Sản Việt Nam', price: 39000, badge: 'Lãi cao', color: '#4A7864' },
+      { id: 'SET3', name: 'Set 3: Mix Lắc Muối Ăn Vặt', price: 39000, badge: 'Gu chị em', color: '#D9822B' },
+      { id: 'SET4', name: 'Set 4: Mix Theo Mùa Tuyển Chọn', price: 39000, badge: 'Theo mùa', color: '#E6A15C' },
+      { id: 'SIZE_L', name: 'Hộp Size Lớn Gia Đình (1.2kg)', price: 69000, badge: 'Size L', color: '#1E6B7B' },
+      { id: 'WEEKLY', name: 'Gói Combo Tuần (5 Hộp Mix)', price: 185000, badge: 'Subscription', color: '#8B5CF6' }
+    ];
+
+    const DEFAULT_BOM = {
+      SET1: [
+        { ingId: 'TC01', qty: 130 }, // Táo mini 130g
+        { ingId: 'TC02', qty: 120 }, // Quýt Úc 120g
+        { ingId: 'TC03', qty: 90 },  // Kiwi xanh 90g
+        { ingId: 'TC04', qty: 80 },  // Nho không hạt 80g
+        { ingId: 'TC05', qty: 40 },  // Dâu tây 40g
+        { ingId: 'BB01', qty: 1 },
+        { ingId: 'BB02', qty: 1 },
+        { ingId: 'BB03', qty: 1 },
+        { ingId: 'BB05', qty: 1 }
+      ],
+      SET2: [
+        { ingId: 'TC06', qty: 160 }, // Ổi nữ hoàng 160g
+        { ingId: 'TC07', qty: 140 }, // Mận đỏ 140g
+        { ingId: 'TC02', qty: 120 }, // Quýt đường 120g
+        { ingId: 'TC08', qty: 160 }, // Nhãn xuồng 160g
+        { ingId: 'TC09', qty: 100 }, // Cóc bao tử 100g
+        { ingId: 'BB01', qty: 1 },
+        { ingId: 'BB02', qty: 1 },
+        { ingId: 'BB03', qty: 1 },
+        { ingId: 'BB04', qty: 1 },
+        { ingId: 'BB05', qty: 1 }
+      ],
+      SET3: [
+        { ingId: 'TC09', qty: 130 }, // Cóc bao tử 130g
+        { ingId: 'TC07', qty: 140 }, // Mận đỏ 140g
+        { ingId: 'TC10', qty: 150 }, // Táo xanh mini 150g
+        { ingId: 'TC06', qty: 150 }, // Ổi 150g
+        { ingId: 'TC11', qty: 120 }, // Chôm chôm 120g
+        { ingId: 'BB01', qty: 1 },
+        { ingId: 'BB02', qty: 1 },
+        { ingId: 'BB03', qty: 1 },
+        { ingId: 'BB04', qty: 2 },   // 2 gói muối
+        { ingId: 'BB05', qty: 1 }
+      ],
+      SET4: [
+        { ingId: 'TC12', qty: 140 }, // Măng cụt 140g
+        { ingId: 'TC13', qty: 140 }, // Hồng giòn 140g
+        { ingId: 'TC02', qty: 120 }, // Quýt 120g
+        { ingId: 'TC11', qty: 150 }, // Chôm chôm 150g
+        { ingId: 'TC06', qty: 120 }, // Ổi 120g
+        { ingId: 'BB01', qty: 1 },
+        { ingId: 'BB02', qty: 1 },
+        { ingId: 'BB03', qty: 1 },
+        { ingId: 'BB05', qty: 1 }
+      ],
+      SIZE_L: [
+        { ingId: 'TC01', qty: 260 },
+        { ingId: 'TC02', qty: 240 },
+        { ingId: 'TC04', qty: 160 },
+        { ingId: 'TC06', qty: 300 },
+        { ingId: 'TC07', qty: 240 },
+        { ingId: 'BB01', qty: 2 },
+        { ingId: 'BB02', qty: 2 },
+        { ingId: 'BB03', qty: 1 },
+        { ingId: 'BB04', qty: 2 },
+        { ingId: 'BB05', qty: 1 }
+      ]
+    };
+
+    const DEFAULT_CUSTOMERS = [
+      { id: 'KH01', name: 'A12.05 - Chị Lan Anh', phone: '0909123456', pref: 'Thích Set 1 Nhập Khẩu, ít chua', points: 4, weeklyActive: true, weeklyDelivered: 3, weeklyTotal: 5 },
+      { id: 'KH02', name: 'B05.11 - Chị Thảo Vy', phone: '0918234567', pref: 'Ghiền Set 3 lắc muối xí muội', points: 2, weeklyActive: false, weeklyDelivered: 0, weeklyTotal: 5 },
+      { id: 'KH03', name: 'C18.02 - Anh Minh Tuấn', phone: '0933987654', pref: 'Eat clean, lấy sáng mang đi tập Gym', points: 5, weeklyActive: true, weeklyDelivered: 2, weeklyTotal: 5 },
+      { id: 'KH04', name: 'A04.09 - Cô Hạnh', phone: '0903456789', pref: 'Hay mua Size L thắp hương & tráng miệng', points: 3, weeklyActive: false, weeklyDelivered: 0, weeklyTotal: 5 }
+    ];
+
+    function generateSampleOrders() {
+      const now = new Date();
+      const fmtDate = (daysAgo) => {
+        const d = new Date(now);
+        d.setDate(d.getDate() - daysAgo);
+        return d.toISOString().split('T')[0];
+      };
+      return [
+        {
+          id: 'DH-1001',
+          date: fmtDate(0),
+          time: '10:15',
+          customer: 'A12.05 - Chị Lan Anh',
+          phone: '0909123456',
+          channel: 'Zalo Cư Dân',
+          slot: '17h30 Chiều',
+          items: [{ productId: 'SET1', qty: 2, price: 39000 }, { productId: 'SET3', qty: 1, price: 39000 }],
+          subtotal: 117000,
+          shipping: 0,
+          appFee: 0,
+          total: 117000,
+          cogs: 54200,
+          status: 'Chờ đóng hộp',
+          note: 'Giao sảnh A lúc 17h30'
+        },
+        {
+          id: 'DH-1002',
+          date: fmtDate(0),
+          time: '11:05',
+          customer: 'B05.11 - Chị Thảo Vy',
+          phone: '0918234567',
+          channel: 'Zalo Cư Dân',
+          slot: '11h30 Trưa',
+          items: [{ productId: 'SET3', qty: 2, price: 39000 }],
+          subtotal: 78000,
+          shipping: 0,
+          appFee: 0,
+          total: 78000,
+          cogs: 30400,
+          status: 'Hoàn thành',
+          note: 'Cho thêm 1 gói muối xí muội'
+        },
+        {
+          id: 'DH-1003',
+          date: fmtDate(0),
+          time: '11:40',
+          customer: 'Khách GrabFood #882',
+          phone: '',
+          channel: 'GrabFood / ShopeeFood',
+          slot: 'Giao ngay',
+          items: [{ productId: 'SET1', qty: 1, price: 39000 }, { productId: 'SET2', qty: 1, price: 39000 }],
+          subtotal: 78000,
+          shipping: 0,
+          appFee: 19500,
+          total: 58500,
+          cogs: 36800,
+          status: 'Hoàn thành',
+          note: ''
+        },
+        {
+          id: 'DH-1004',
+          date: fmtDate(1),
+          time: '16:20',
+          customer: 'A04.09 - Cô Hạnh',
+          phone: '0903456789',
+          channel: 'Facebook Group',
+          slot: '17h30 Chiều',
+          items: [{ productId: 'SIZE_L', qty: 1, price: 69000 }, { productId: 'SET2', qty: 2, price: 39000 }],
+          subtotal: 147000,
+          shipping: 0,
+          appFee: 0,
+          total: 147000,
+          cogs: 65500,
+          status: 'Hoàn thành',
+          note: ''
+        },
+        {
+          id: 'DH-1005',
+          date: fmtDate(2),
+          time: '08:00',
+          customer: 'C18.02 - Anh Minh Tuấn',
+          phone: '0933987654',
+          channel: 'Zalo Cư Dân',
+          slot: '07h30 Sáng',
+          items: [{ productId: 'WEEKLY', qty: 1, price: 185000 }],
+          subtotal: 185000,
+          shipping: 0,
+          appFee: 0,
+          total: 185000,
+          cogs: 92000,
+          status: 'Hoàn thành',
+          note: 'Combo tuần 5 hộp mix sáng'
+        },
+        {
+          id: 'DH-1006',
+          date: fmtDate(3),
+          time: '15:10',
+          customer: 'B14.08 - Chị Hương',
+          phone: '0977112233',
+          channel: 'Zalo Cư Dân',
+          slot: '17h30 Chiều',
+          items: [{ productId: 'SET4', qty: 3, price: 39000 }, { productId: 'SET1', qty: 2, price: 39000 }],
+          subtotal: 195000,
+          shipping: 0,
+          appFee: 0,
+          total: 195000,
+          cogs: 91500,
+          status: 'Hoàn thành',
+          note: ''
+        }
+      ];
+    }
+
+    // ==================== 2. APP STATE & STORAGE ====================
+    let appState = {
+      inventory: [],
+      bom: {},
+      orders: [],
+      customers: [],
+      sheetConfig: {
+        url: '',
+        autoSync: false
+      }
+    };
+
+    let currentOrderFilter = 'ALL';
+    let currentInvCategory = 'ALL';
+    let selectedBomSetId = 'SET1';
+    let orderCart = {}; // { productId: qty }
+    let revenueChartInstance = null;
+    let setMixChartInstance = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('freshmix_39k_erp_v1');
+        if (saved) {
+          appState = JSON.parse(saved);
+        } else {
+          appState.inventory = JSON.parse(JSON.stringify(DEFAULT_INVENTORY));
+          appState.bom = JSON.parse(JSON.stringify(DEFAULT_BOM));
+          appState.orders = generateSampleOrders();
+          appState.customers = JSON.parse(JSON.stringify(DEFAULT_CUSTOMERS));
+          saveState(false);
+        }
+      } catch (e) {
+        console.error('Lỗi đọc dữ liệu LocalStorage:', e);
+      }
+      // Recalculate exact COGS on historical orders if needed or keep synced
+      updateSyncUIStatus();
+    }
+
+    function saveState(triggerCloud = true) {
+      try {
+        localStorage.setItem('freshmix_39k_erp_v1', JSON.stringify(appState));
+      } catch (e) {
+        showToast('Không thể lưu dữ liệu vào trình duyệt!', 'error');
+      }
+      updateBadges();
+      if (triggerCloud && appState.sheetConfig.autoSync && appState.sheetConfig.url) {
+        syncPushToSheets(true);
+      }
+    }
+
+    function resetDemoData() {
+      appState.inventory = JSON.parse(JSON.stringify(DEFAULT_INVENTORY));
+      appState.bom = JSON.parse(JSON.stringify(DEFAULT_BOM));
+      appState.orders = generateSampleOrders();
+      appState.customers = JSON.parse(JSON.stringify(DEFAULT_CUSTOMERS));
+      saveState(false);
+      renderAll();
+      showToast('Đã khôi phục dữ liệu mẫu ban đầu!', 'success');
+    }
+
+    // ==================== 3. CORE COSTING CALCULATIONS ====================
+    function formatVND(amount) {
+      return Math.round(amount || 0).toLocaleString('vi-VN') + 'đ';
+    }
+
+    // Giá vốn thực tế sau hao hụt (đ/kg hoặc đ/cái)
+    function getEffectiveUnitCost(ing) {
+      const lossFactor = 1 - ((ing.lossPct || 0) / 100);
+      return lossFactor > 0 ? (ing.price / lossFactor) : ing.price;
+    }
+
+    // Tính giá vốn 1 Set dựa trên BOM và Bảng giá nhập hiện tại
+    function calculateSetCost(productId) {
+      if (productId === 'WEEKLY') {
+        // Combo tuần = 5 hộp trung bình (2 Set1 + 2 Set2 + 1 Set3)
+        return (calculateSetCost('SET1') * 2) + (calculateSetCost('SET2') * 2) + calculateSetCost('SET3');
+      }
+      const items = appState.bom[productId] || [];
+      let totalCost = 0;
+      items.forEach(item => {
+        const ing = appState.inventory.find(i => i.id === item.ingId);
+        if (ing) {
+          const effCost = getEffectiveUnitCost(ing);
+          if (ing.unit === 'kg') {
+            totalCost += (item.qty / 1000) * effCost;
+          } else {
+            totalCost += item.qty * effCost;
+          }
+        }
+      });
+      return Math.round(totalCost);
+    }
+
+    function calculateSetFruitWeight(productId) {
+      if (productId === 'WEEKLY') return 3200;
+      const items = appState.bom[productId] || [];
+      let grams = 0;
+      items.forEach(item => {
+        const ing = appState.inventory.find(i => i.id === item.ingId);
+        if (ing && ing.unit === 'kg') {
+          grams += Number(item.qty || 0);
+        }
+      });
+      return grams;
+    }
+
+    // ==================== 4. NAVIGATION & UI HELPERS ====================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.remove('text-sage-100', 'hover:bg-sage-800/70');
+          btn.classList.add('bg-sage-800', 'text-white');
+        } else {
+          btn.classList.add('text-sage-100', 'hover:bg-sage-800/70');
+          btn.classList.remove('bg-sage-800', 'text-white');
+        }
+      });
+
+      // Close mobile sidebar if open
+      const sidebar = document.getElementById('sidebar');
+      if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 768) {
+        toggleMobileMenu();
+      }
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'orders') { renderOrderProductSelector(); renderOrdersList(); }
+      if (tabName === 'bom') renderBomSection();
+      if (tabName === 'inventory') renderInventoryTable();
+      if (tabName === 'crm') renderCrmSection();
+      if (tabName === 'sheets') {
+        document.getElementById('gs-url-input').value = appState.sheetConfig.url || '';
+        document.getElementById('gs-auto-sync').checked = !!appState.sheetConfig.autoSync;
+      }
+    }
+
+    function toggleMobileMenu() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      sidebar.classList.toggle('-translate-x-full');
+      overlay.classList.toggle('hidden');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-sage-800 text-white border-emerald-400',
+        error: 'bg-red-600 text-white border-red-300',
+        warning: 'bg-amber-600 text-white border-amber-300',
+        info: 'bg-gray-800 text-white border-gray-500'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error: 'fa-circle-exclamation text-red-200',
+        warning: 'fa-triangle-exclamation text-amber-200',
+        info: 'fa-circle-info text-blue-300'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border-l-4 text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(20px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function updateBadges() {
+      const pendingCount = appState.orders.filter(o => o.status === 'Chờ đóng hộp' || o.status === 'Đang giao').length;
+      const pendingBadge = document.getElementById('pending-order-badge');
+      if (pendingCount > 0) {
+        pendingBadge.textContent = pendingCount;
+        pendingBadge.classList.remove('hidden');
+      } else {
+        pendingBadge.classList.add('hidden');
+      }
+
+      const lowStockCount = appState.inventory.filter(i => i.stock <= i.minStock).length;
+      const lowBadge = document.getElementById('low-stock-badge');
+      if (lowStockCount > 0) {
+        lowBadge.textContent = lowStockCount;
+        lowBadge.classList.remove('hidden');
+      } else {
+        lowBadge.classList.add('hidden');
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // ==================== 5. DASHBOARD & CHARTS ====================
+    function getFilteredOrdersForDashboard() {
+      const filter = document.getElementById('dashboard-filter').value;
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+
+      return appState.orders.filter(o => {
+        if (o.status === 'Hủy') return false;
+        if (filter === 'all') return true;
+        if (filter === 'today') return o.date === todayStr;
+        const orderDate = new Date(o.date);
+        const diffDays = (now - orderDate) / (1000 * 60 * 60 * 24);
+        if (filter === '7days') return diffDays <= 7;
+        if (filter === 'month') {
+          return orderDate.getMonth() === now.getMonth() && orderDate.getFullYear() === now.getFullYear();
+        }
+        return true;
+      });
+    }
+
+    function renderDashboard() {
+      const validOrders = getFilteredOrdersForDashboard();
+
+      let totalRevenue = 0;
+      let totalCogs = 0;
+      let totalBoxes = 0;
+      const productStats = {};
+
+      PRODUCTS_META.forEach(p => {
+        productStats[p.id] = { qty: 0, revenue: 0, profit: 0 };
+      });
+
+      validOrders.forEach(o => {
+        totalRevenue += Number(o.total || 0);
+        totalCogs += Number(o.cogs || 0);
+        (o.items || []).forEach(it => {
+          const boxMultiplier = it.productId === 'WEEKLY' ? 5 : 1;
+          totalBoxes += (it.qty * boxMultiplier);
+          if (productStats[it.productId]) {
+            const lineRev = it.qty * it.price * (o.channel.includes('GrabFood') ? 0.75 : 1);
+            const lineCost = it.qty * calculateSetCost(it.productId);
+            productStats[it.productId].qty += it.qty;
+            productStats[it.productId].revenue += lineRev;
+            productStats[it.productId].profit += (lineRev - lineCost);
+          }
+        });
+      });
+
+      const grossProfit = totalRevenue - totalCogs;
+      const marginPct = totalRevenue > 0 ? ((grossProfit / totalRevenue) * 100).toFixed(1) : 0;
+      const cogsPct = totalRevenue > 0 ? ((totalCogs / totalRevenue) * 100).toFixed(1) : 0;
+
+      document.getElementById('kpi-revenue').textContent = formatVND(totalRevenue);
+      document.getElementById('kpi-cogs').textContent = formatVND(totalCogs);
+      document.getElementById('kpi-profit').textContent = formatVND(grossProfit);
+      document.getElementById('kpi-margin-text').textContent = `Biên lãi gộp: ${marginPct}%`;
+      document.getElementById('kpi-boxes').textContent = `${totalBoxes} hộp`;
+      document.getElementById('kpi-orders-count').textContent = `Từ ${validOrders.length} đơn hợp lệ`;
+      document.getElementById('kpi-cogs-ratio').textContent = `${cogsPct}%`;
+
+      const statusEl = document.getElementById('kpi-cogs-status');
+      if (cogsPct <= 52) {
+        statusEl.textContent = 'Đạt chuẩn tối ưu (≤ 52%)';
+        statusEl.className = 'text-xs text-emerald-600 font-medium mt-1';
+      } else {
+        statusEl.textContent = 'Cảnh báo giá vốn cao (> 52%)';
+        statusEl.className = 'text-xs text-amber-600 font-medium mt-1';
+      }
+
+      // Render Set Table
+      const tbody = document.getElementById('dashboard-set-table');
+      tbody.innerHTML = PRODUCTS_META.map(p => {
+        const unitCost = calculateSetCost(p.id);
+        const unitProfit = p.price - unitCost;
+        const unitCogsPct = ((unitCost / p.price) * 100).toFixed(1);
+        const stat = productStats[p.id];
+        return `
+          <tr class="hover:bg-sage-50/40">
+            <td class="px-5 py-3 font-medium text-gray-900">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${p.color}"></span>
+                <span>${p.name}</span>
+              </div>
+            </td>
+            <td class="px-5 py-3 text-right font-semibold">${formatVND(p.price)}</td>
+            <td class="px-5 py-3 text-right text-gray-600">${formatVND(unitCost)}</td>
+            <td class="px-5 py-3 text-right font-semibold text-emerald-600">${formatVND(unitProfit)}</td>
+            <td class="px-5 py-3 text-right">
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${unitCogsPct <= 52 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${unitCogsPct}%</span>
+            </td>
+            <td class="px-5 py-3 text-right font-medium">${stat.qty}</td>
+            <td class="px-5 py-3 text-right font-bold text-gray-900">${formatVND(stat.profit)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      renderCharts(validOrders, productStats);
+    }
+
+    function renderCharts(orders, productStats) {
+      // Group by date
+      const dailyMap = {};
+      orders.forEach(o => {
+        if (!dailyMap[o.date]) dailyMap[o.date] = { rev: 0, profit: 0 };
+        dailyMap[o.date].rev += Number(o.total || 0);
+        dailyMap[o.date].profit += (Number(o.total || 0) - Number(o.cogs || 0));
+      });
+      const sortedDates = Object.keys(dailyMap).sort();
+      const labels = sortedDates.map(d => d.slice(5).split('-').reverse().join('/'));
+      const revData = sortedDates.map(d => dailyMap[d].rev);
+      const profitData = sortedDates.map(d => dailyMap[d].profit);
+
+      const ctxRev = document.getElementById('revenueChart').getContext('2d');
+      if (revenueChartInstance) revenueChartInstance.destroy();
+      revenueChartInstance = new Chart(ctxRev, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['Hôm nay'],
+          datasets: [
+            {
+              label: 'Doanh thu thuần (đ)',
+              data: revData.length ? revData : [0],
+              backgroundColor: '#2D4A3E',
+              borderRadius: 6,
+              barPercentage: 0.55
+            },
+            {
+              label: 'Lợi nhuận gộp (đ)',
+              data: profitData.length ? profitData : [0],
+              backgroundColor: '#D9822B',
+              borderRadius: 6,
+              barPercentage: 0.55
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } } }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: val => (val / 1000) + 'k',
+                font: { family: 'Inter', size: 11 }
+              },
+              grid: { color: '#F1F5F3' }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: 'Inter', size: 11 } }
+            }
+          }
+        }
+      });
+
+      // Doughnut Chart
+      const mixLabels = PRODUCTS_META.map(p => p.name.split(':')[0]);
+      const mixValues = PRODUCTS_META.map(p => productStats[p.id].revenue);
+      const mixColors = PRODUCTS_META.map(p => p.color);
+
+      const ctxMix = document.getElementById('setMixChart').getContext('2d');
+      if (setMixChartInstance) setMixChartInstance.destroy();
+      setMixChartInstance = new Chart(ctxMix, {
+        type: 'doughnut',
+        data: {
+          labels: mixLabels,
+          datasets: [{
+            data: mixValues.some(v => v > 0) ? mixValues : [1, 1, 1, 1, 0, 0],
+            backgroundColor: mixColors,
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+
+      const legendEl = document.getElementById('set-legend-list');
+      legendEl.innerHTML = PRODUCTS_META.map(p => `
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 truncate">
+            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${p.color}"></span>
+            <span class="text-gray-600 truncate">${p.name}</span>
+          </div>
+          <span class="font-semibold text-gray-900 tabular-nums ml-2">${formatVND(productStats[p.id].revenue)}</span>
+        </div>
+      `).join('');
+    }
+
+    function exportOrdersCSV() {
+      const headers = ['MaDon', 'Ngay', 'Gio', 'KhachHang', 'SDT', 'KenhBan', 'KhungGio', 'ChiTiet', 'DoanhThu', 'GiaVon', 'LaiGop', 'TrangThai'];
+      const rows = appState.orders.map(o => {
+        const detail = (o.items || []).map(i => `${i.productId} x${i.qty}`).join('; ');
+        return [
+          o.id, o.date, o.time, `"${o.customer}"`, o.phone, `"${o.channel}"`, `"${o.slot}"`,
+          `"${detail}"`, o.total, o.cogs, (o.total - o.cogs), `"${o.status}"`
+        ].join(',');
+      });
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Bao_Cao_FreshMix39K_${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+      showToast('Đã xuất file báo cáo CSV thành công!', 'success');
+    }
+
+    // ==================== 6. ORDERS MANAGEMENT (POS) ====================
+    function renderOrderProductSelector() {
+      const datalist = document.getElementById('customer-datalist');
+      datalist.innerHTML = appState.customers.map(c => `<option value="${c.name}">`).join('');
+
+      const container = document.getElementById('order-product-selector');
+      container.innerHTML = PRODUCTS_META.map(p => {
+        const qty = orderCart[p.id] || 0;
+        const unitCost = calculateSetCost(p.id);
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-xl border ${qty > 0 ? 'border-sage-500 bg-sage-50/60' : 'border-gray-200 bg-white'}">
+            <div class="min-w-0 pr-2">
+              <div class="text-xs font-bold text-gray-900 truncate">${p.name}</div>
+              <div class="text-[11px] text-gray-500 tabular-nums">Giá: <span class="font-semibold text-terracotta-600">${formatVND(p.price)}</span> • Vốn: ${formatVND(unitCost)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button type="button" onclick="updateCartQty('${p.id}', -1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold flex items-center justify-center">-</button>
+              <span class="w-6 text-center text-sm font-bold tabular-nums">${qty}</span>
+              <button type="button" onclick="updateCartQty('${p.id}', 1)" class="w-7 h-7 rounded-lg bg-sage-700 hover:bg-sage-800 text-white font-bold flex items-center justify-center">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      recalculateOrderForm();
+    }
+
+    function updateCartQty(productId, delta) {
+      const next = (orderCart[productId] || 0) + delta;
+      if (next <= 0) delete orderCart[productId];
+      else orderCart[productId] = next;
+      renderOrderProductSelector();
+    }
+
+    function autoFillCustomerPhone() {
+      const val = document.getElementById('ord-customer').value.trim();
+      const found = appState.customers.find(c => c.name.toLowerCase() === val.toLowerCase());
+      if (found && found.phone) {
+        document.getElementById('ord-phone').value = found.phone;
+      }
+    }
+
+    function recalculateOrderForm() {
+      const channel = document.getElementById('ord-channel').value;
+      const isApp = channel.includes('GrabFood');
+      let totalBoxes = 0;
+      let subtotal = 0;
+      let totalCogs = 0;
+
+      Object.keys(orderCart).forEach(pid => {
+        const qty = orderCart[pid];
+        const prod = PRODUCTS_META.find(p => p.id === pid);
+        if (prod && qty > 0) {
+          totalBoxes += (pid === 'WEEKLY' ? qty * 5 : qty);
+          subtotal += qty * prod.price;
+          totalCogs += qty * calculateSetCost(pid);
+        }
+      });
+
+      const shipping = (!isApp && totalBoxes === 1) ? 5000 : 0;
+      const appFee = isApp ? Math.round(subtotal * 0.25) : 0;
+      const grandTotal = subtotal + shipping - appFee;
+      const estProfit = grandTotal - totalCogs;
+
+      document.getElementById('form-total-qty').textContent = `${totalBoxes} hộp`;
+      document.getElementById('form-subtotal').textContent = formatVND(subtotal);
+      document.getElementById('form-shipping').textContent = shipping > 0 ? formatVND(shipping) : 'Miễn phí (0đ)';
+
+      const appFeeRow = document.getElementById('form-app-fee-row');
+      if (isApp) {
+        appFeeRow.classList.remove('hidden');
+        document.getElementById('form-app-fee').textContent = `-${formatVND(appFee)}`;
+      } else {
+        appFeeRow.classList.add('hidden');
+      }
+
+      document.getElementById('form-grand-total').textContent = formatVND(grandTotal);
+      document.getElementById('form-est-profit').textContent = formatVND(estProfit);
+    }
+
+    function handleCreateOrder(e) {
+      e.preventDefault();
+      const items = [];
+      let totalBoxes = 0;
+      let subtotal = 0;
+      let totalCogs = 0;
+
+      Object.keys(orderCart).forEach(pid => {
+        const qty = orderCart[pid];
+        const prod = PRODUCTS_META.find(p => p.id === pid);
+        if (prod && qty > 0) {
+          items.push({ productId: pid, qty, price: prod.price });
+          totalBoxes += (pid === 'WEEKLY' ? qty * 5 : qty);
+          subtotal += qty * prod.price;
+          totalCogs += qty * calculateSetCost(pid);
+        }
+      });
+
+      if (items.length === 0) {
+        showToast('Vui lòng chọn ít nhất 1 hộp trái cây!', 'warning');
+        return;
+      }
+
+      const customer = document.getElementById('ord-customer').value.trim();
+      const phone = document.getElementById('ord-phone').value.trim();
+      const channel = document.getElementById('ord-channel').value;
+      const slot = document.getElementById('ord-slot').value;
+      const note = document.getElementById('ord-note').value.trim();
+      const isApp = channel.includes('GrabFood');
+
+      const shipping = (!isApp && totalBoxes === 1) ? 5000 : 0;
+      const appFee = isApp ? Math.round(subtotal * 0.25) : 0;
+      const total = subtotal + shipping - appFee;
+
+      const now = new Date();
+      const newOrder = {
+        id: 'DH-' + Math.floor(1000 + Math.random() * 9000),
+        date: now.toISOString().split('T')[0],
+        time: now.toTimeString().slice(0, 5),
+        customer,
+        phone,
+        channel,
+        slot,
+        items,
+        subtotal,
+        shipping,
+        appFee,
+        total,
+        cogs: totalCogs,
+        status: 'Chờ đóng hộp',
+        note
+      };
+
+      // Deduct inventory automatically based on BOM
+      deductInventoryForOrder(items);
+
+      // Update CRM points or create customer
+      updateCustomerPointsOnOrder(customer, phone, totalBoxes);
+
+      appState.orders.unshift(newOrder);
+      orderCart = {};
+      document.getElementById('new-order-form').reset();
+      saveState();
+      renderOrderProductSelector();
+      renderOrdersList();
+      showToast(`Đã tạo đơn ${newOrder.id} (${formatVND(total)}) thành công!`, 'success');
+    }
+
+    function deductInventoryForOrder(items) {
+      items.forEach(item => {
+        const bomKey = item.productId === 'WEEKLY' ? 'SET1' : item.productId;
+        const mult = item.productId === 'WEEKLY' ? item.qty * 5 : item.qty;
+        const recipe = appState.bom[bomKey] || [];
+        recipe.forEach(r => {
+          const ing = appState.inventory.find(i => i.id === r.ingId);
+          if (ing) {
+            const used = ing.unit === 'kg' ? (r.qty * mult) / 1000 : (r.qty * mult);
+            ing.stock = Math.max(0, Number((ing.stock - used).toFixed(2)));
+          }
+        });
+      });
+    }
+
+    function updateCustomerPointsOnOrder(customerName, phone, boxes) {
+      let cust = appState.customers.find(c => c.name.toLowerCase() === customerName.toLowerCase() || (phone && c.phone === phone));
+      if (cust) {
+        cust.points = (cust.points || 0) + boxes;
+      } else if (!customerName.toLowerCase().includes('grab') && !customerName.toLowerCase().includes('shopee')) {
+        appState.customers.unshift({
+          id: 'KH' + String(appState.customers.length + 1).padStart(2, '0'),
+          name: customerName,
+          phone: phone || '',
+          pref: 'Khách mới',
+          points: boxes,
+          weeklyActive: false,
+          weeklyDelivered: 0,
+          weeklyTotal: 5
+        });
+      }
+    }
+
+    function filterOrders(status) {
+      currentOrderFilter = status;
+      document.querySelectorAll('.ord-filter-btn').forEach(btn => {
+        if (btn.dataset.status === status) {
+          btn.className = 'ord-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sage-700 text-white';
+        } else {
+          btn.className = 'ord-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200';
+        }
+      });
+      renderOrdersList();
+    }
+
+    function renderOrdersList() {
+      const slotFilter = document.getElementById('order-slot-filter').value;
+      const list = appState.orders.filter(o => {
+        const matchStatus = currentOrderFilter === 'ALL' || o.status === currentOrderFilter;
+        const matchSlot = slotFilter === 'ALL' || o.slot === slotFilter;
+        return matchStatus && matchSlot;
+      });
+
+      const container = document.getElementById('orders-list-container');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-gray-400 border border-gray-100">Không có đơn hàng nào phù hợp bộ lọc.</div>`;
+        return;
+      }
+
+      const statusBadgeColors = {
+        'Chờ đóng hộp': 'bg-amber-100 text-amber-800',
+        'Đang giao': 'bg-blue-100 text-blue-800',
+        'Hoàn thành': 'bg-emerald-100 text-emerald-800',
+        'Hủy': 'bg-red-100 text-red-700'
+      };
+
+      container.innerHTML = list.map(o => {
+        const itemsText = (o.items || []).map(it => {
+          const p = PRODUCTS_META.find(x => x.id === it.productId);
+          return `<span class="inline-flex items-center gap-1 bg-sage-50 border border-sage-200/80 text-sage-800 px-2 py-0.5 rounded-md text-xs font-medium">${p ? p.name.split(':')[0] : it.productId} <strong>x${it.qty}</strong></span>`;
+        }).join(' ');
+
+        const profit = o.total - o.cogs;
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs hover:border-sage-200 transition">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-gray-100">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-gray-900 text-sm">${o.id}</span>
+                  <span class="text-xs text-gray-400">• ${o.date} ${o.time}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">${o.channel}</span>
+                </div>
+                <div class="font-semibold text-sage-800 text-sm mt-1">
+                  <i class="fa-solid fa-location-dot text-terracotta-500 mr-1"></i>${o.customer}
+                  ${o.phone ? `<span class="text-xs font-normal text-gray-500 ml-1">(${o.phone})</span>` : ''}
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusBadgeColors[o.status] || 'bg-gray-100'}">${o.status}</span>
+                <div class="text-xs font-semibold text-terracotta-600 mt-1"><i class="fa-regular fa-clock mr-1"></i>${o.slot}</div>
+              </div>
+            </div>
+
+            <div class="py-2.5 flex flex-wrap gap-1.5 items-center justify-between">
+              <div class="flex flex-wrap gap-1.5">${itemsText}</div>
+              <div class="text-right tabular-nums">
+                <div class="text-base font-bold text-gray-900">${formatVND(o.total)}</div>
+                <div class="text-[11px] text-emerald-600 font-medium">Lãi gộp: ${formatVND(profit)}</div>
+              </div>
+            </div>
+
+            ${o.note ? `<div class="text-xs text-amber-700 bg-amber-50/70 px-2.5 py-1.5 rounded-lg mb-2.5"><i class="fa-regular fa-note-sticky mr-1"></i>Ghi chú: ${o.note}</div>` : ''}
+
+            <div class="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                ${o.status === 'Chờ đóng hộp' ? `<button onclick="changeOrderStatus('${o.id}', 'Đang giao')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">Đóng xong &rarr; Giao hàng</button>` : ''}
+                ${o.status === 'Đang giao' ? `<button onclick="changeOrderStatus('${o.id}', 'Hoàn thành')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Hoàn thành đơn</button>` : ''}
+                ${(o.status === 'Chờ đóng hộp' || o.status === 'Đang giao') ? `<button onclick="changeOrderStatus('${o.id}', 'Hủy')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-red-50 hover:bg-red-100 text-red-600 transition">Hủy đơn</button>` : ''}
+              </div>
+              <button onclick="printOrderSlip('${o.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-print"></i> In tem giao
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function changeOrderStatus(orderId, newStatus) {
+      const ord = appState.orders.find(o => o.id === orderId);
+      if (!ord) return;
+      ord.status = newStatus;
+      saveState();
+      renderOrdersList();
+      showToast(`Đơn ${orderId} đã chuyển sang: ${newStatus}`, 'success');
+    }
+
+    function printOrderSlip(orderId) {
+      const o = appState.orders.find(x => x.id === orderId);
+      if (!o) return;
+      const area = document.getElementById('print-slip-area');
+      const itemsHtml = o.items.map(it => {
+        const p = PRODUCTS_META.find(x => x.id === it.productId);
+        return `<div style="display:flex;justify-content:space-between;margin:4px 0;font-size:12px;">
+          <span>${p ? p.name : it.productId} x${it.qty}</span>
+          <span>${formatVND(it.price * it.qty)}</span>
+        </div>`;
+      }).join('');
+
+      area.innerHTML = `
+        <div style="font-family:sans-serif;border:1px dashed #333;padding:10px;">
+          <div style="text-align:center;font-weight:bold;font-size:15px;">FRESHMIX 39K</div>
+          <div style="text-align:center;font-size:11px;margin-bottom:8px;">Trái Cây Tươi Nguyên Trái Mix</div>
+          <hr/>
+          <div style="font-size:12px;margin:6px 0;"><strong>Mã đơn:</strong> ${o.id} (${o.slot})</div>
+          <div style="font-size:13px;margin:4px 0;"><strong>Khách:</strong> ${o.customer}</div>
+          ${o.phone ? `<div style="font-size:12px;"><strong>SĐT:</strong> ${o.phone}</div>` : ''}
+          <hr/>
+          ${itemsHtml}
+          <hr/>
+          <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:14px;margin-top:6px;">
+            <span>THU KHÁCH:</span>
+            <span>${formatVND(o.total)}</span>
+          </div>
+          ${o.note ? `<div style="font-size:11px;margin-top:6px;"><em>Ghi chú: ${o.note}</em></div>` : ''}
+          <div style="text-align:center;font-size:10px;margin-top:10px;">Cảm ơn quý khách đã ủng hộ!</div>
+        </div>
+      `;
+      area.classList.remove('hidden');
+      window.print();
+      setTimeout(() => area.classList.add('hidden'), 500);
+    }
+
+    // ==================== 7. BOM & RECIPE COSTING ====================
+    function renderBomSection() {
+      const editableSets = PRODUCTS_META.filter(p => p.id !== 'WEEKLY');
+      const cardsContainer = document.getElementById('bom-summary-cards');
+
+      cardsContainer.innerHTML = editableSets.slice(0, 4).map(p => {
+        const cost = calculateSetCost(p.id);
+        const profit = p.price - cost;
+        const cogsPct = ((cost / p.price) * 100).toFixed(1);
+        const weight = calculateSetFruitWeight(p.id);
+        const isSelected = p.id === selectedBomSetId;
+
+        return `
+          <div onclick="selectBomSet('${p.id}')" class="cursor-pointer rounded-2xl p-4 border transition ${isSelected ? 'bg-sage-700 text-white border-sage-700 shadow-md' : 'bg-white text-gray-900 border-gray-100 hover:border-sage-300'}">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full ${isSelected ? 'bg-terracotta-500 text-white' : 'bg-sage-100 text-sage-800'}">${p.badge}</span>
+              <span class="text-xs tabular-nums ${isSelected ? 'text-sage-200' : 'text-gray-500'}">~${weight}g quả</span>
+            </div>
+            <h4 class="font-bold text-sm mb-3 line-clamp-1">${p.name}</h4>
+            <div class="flex items-end justify-between tabular-nums">
+              <div>
+                <div class="text-[11px] ${isSelected ? 'text-sage-200' : 'text-gray-500'}">Giá vốn COGS</div>
+                <div class="text-lg font-bold">${formatVND(cost)} <span class="text-xs font-normal">(${cogsPct}%)</span></div>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] ${isSelected ? 'text-sage-200' : 'text-gray-500'}">Lãi gộp</div>
+                <div class="text-sm font-bold ${isSelected ? 'text-amber-300' : 'text-emerald-600'}">+${formatVND(profit)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('bom-set-select').value = selectedBomSetId;
+      const setMeta = PRODUCTS_META.find(p => p.id === selectedBomSetId);
+      document.getElementById('bom-editor-title').textContent = `Chi Tiết Định Lượng: ${setMeta.name}`;
+
+      const bomItems = appState.bom[selectedBomSetId] || [];
+      const tbody = document.getElementById('bom-items-table');
+      let totalCost = 0;
+      let totalGrams = 0;
+
+      tbody.innerHTML = bomItems.map((item, idx) => {
+        const ing = appState.inventory.find(i => i.id === item.ingId);
+        if (!ing) return '';
+        const effCost = getEffectiveUnitCost(ing);
+        const lineCost = ing.unit === 'kg' ? (item.qty / 1000) * effCost : item.qty * effCost;
+        totalCost += lineCost;
+        if (ing.unit === 'kg') totalGrams += Number(item.qty);
+
+        return `
+          <tr class="hover:bg-sage-50/40">
+            <td class="px-5 py-3 font-medium text-gray-900">${ing.name}</td>
+            <td class="px-5 py-3">
+              <span class="text-xs px-2 py-0.5 rounded-md ${ing.category === 'Trái cây' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'}">${ing.category}</span>
+            </td>
+            <td class="px-5 py-3 text-right text-gray-600">${formatVND(effCost)}/${ing.unit}</td>
+            <td class="px-5 py-3 text-right">
+              <div class="inline-flex items-center gap-1">
+                <input type="number" value="${item.qty}" min="1" onchange="updateBomItemQty(${idx}, this.value)" class="w-20 text-right px-2 py-1 border border-gray-200 rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sage-500" />
+                <span class="text-xs text-gray-500 w-7 text-left">${ing.unit === 'kg' ? 'gr' : 'cái'}</span>
+              </div>
+            </td>
+            <td class="px-5 py-3 text-right font-semibold text-gray-900">${formatVND(lineCost)}</td>
+            <td class="px-5 py-3 text-center">
+              <button onclick="removeBomItem(${idx})" class="text-red-500 hover:text-red-700 p-1" title="Xóa khỏi Set"><i class="fa-solid fa-trash-can"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('bom-total-weight').textContent = `${totalGrams}g thịt/quả nguyên trái`;
+      document.getElementById('bom-total-cost').textContent = formatVND(totalCost);
+
+      // Populate Add Dropdown
+      const addSelect = document.getElementById('bom-add-ing-select');
+      addSelect.innerHTML = appState.inventory.map(ing => `<option value="${ing.id}">${ing.name} (${ing.unit === 'kg' ? 'nhập gram' : 'nhập cái'})</option>`).join('');
+    }
+
+    function selectBomSet(setId) {
+      selectedBomSetId = setId;
+      renderBomSection();
+    }
+
+    function updateBomItemQty(index, newQty) {
+      const val = Number(newQty);
+      if (val <= 0) return;
+      appState.bom[selectedBomSetId][index].qty = val;
+      saveState();
+      renderBomSection();
+      showToast('Đã cập nhật định lượng và tính lại giá vốn!', 'success');
+    }
+
+    function removeBomItem(index) {
+      appState.bom[selectedBomSetId].splice(index, 1);
+      saveState();
+      renderBomSection();
+      showToast('Đã xóa thành phần khỏi Set!', 'info');
+    }
+
+    function addIngredientToBom() {
+      const ingId = document.getElementById('bom-add-ing-select').value;
+      const qty = Number(document.getElementById('bom-add-qty').value);
+      if (!qty || qty <= 0) {
+        showToast('Vui lòng nhập định lượng hợp lệ!', 'warning');
+        return;
+      }
+      const existing = appState.bom[selectedBomSetId].find(x => x.ingId === ingId);
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        appState.bom[selectedBomSetId].push({ ingId, qty });
+      }
+      document.getElementById('bom-add-qty').value = '';
+      saveState();
+      renderBomSection();
+      showToast('Đã thêm nguyên liệu vào Set!', 'success');
+    }
+
+    // ==================== 8. INVENTORY & SHRINKAGE ====================
+    function filterInventory(cat) {
+      currentInvCategory = cat;
+      document.querySelectorAll('.inv-filter-btn').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = 'inv-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sage-700 text-white';
+        } else {
+          btn.className = 'inv-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600';
+        }
+      });
+      renderInventoryTable();
+    }
+
+    function renderInventoryTable() {
+      const search = (document.getElementById('inv-search').value || '').toLowerCase();
+      const list = appState.inventory.filter(item => {
+        const matchCat = currentInvCategory === 'ALL' || item.category === currentInvCategory;
+        const matchSearch = item.name.toLowerCase().includes(search) || item.id.toLowerCase().includes(search);
+        return matchCat && matchSearch;
+      });
+
+      const tbody = document.getElementById('inventory-table-body');
+      tbody.innerHTML = list.map(ing => {
+        const effCost = getEffectiveUnitCost(ing);
+        const isLow = ing.stock <= ing.minStock;
+        return `
+          <tr class="hover:bg-sage-50/40">
+            <td class="px-4 py-3">
+              <div class="font-semibold text-gray-900">${ing.name}</div>
+              <div class="text-[11px] text-gray-400">${ing.id} • ${ing.category}</div>
+            </td>
+            <td class="px-4 py-3 text-gray-600">${ing.unit}</td>
+            <td class="px-4 py-3 text-right">
+              <input type="number" value="${ing.price}" step="500" onchange="updateIngPrice('${ing.id}', this.value)" class="w-24 text-right px-2 py-1 border border-gray-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sage-500" />
+            </td>
+            <td class="px-4 py-3 text-right">
+              <div class="inline-flex items-center gap-0.5">
+                <input type="number" value="${ing.lossPct}" min="0" max="50" onchange="updateIngLoss('${ing.id}', this.value)" class="w-14 text-right px-1.5 py-1 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sage-500" />
+                <span class="text-xs text-gray-500">%</span>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-right font-bold text-sage-800">${formatVND(effCost)}</td>
+            <td class="px-4 py-3 text-right font-bold ${isLow ? 'text-red-600' : 'text-gray-900'}">${ing.stock} ${ing.unit}</td>
+            <td class="px-4 py-3 text-center">
+              ${isLow
+                ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">Sắp hết (&le;${ing.minStock})</span>`
+                : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Sẵn sàng</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateIngPrice(id, val) {
+      const ing = appState.inventory.find(i => i.id === id);
+      if (!ing) return;
+      ing.price = Math.max(0, Number(val));
+      saveState();
+      renderInventoryTable();
+      showToast(`Đã cập nhật giá ${ing.name} -> Tự động tính lại giá vốn các Set!`, 'success');
+    }
+
+    function updateIngLoss(id, val) {
+      const ing = appState.inventory.find(i => i.id === id);
+      if (!ing) return;
+      ing.lossPct = Math.min(80, Math.max(0, Number(val)));
+      saveState();
+      renderInventoryTable();
+      showToast(`Đã cập nhật hao hụt ${ing.name}!`, 'info');
+    }
+
+    function openStockModal(type) {
+      document.getElementById('stock-tx-type').value = type;
+      document.getElementById('stock-modal-title').textContent = type === 'IN' ? 'Nhập Kho Nguyên Liệu Sáng' : 'Ghi Nhận Hao Hụt / Trái Hỏng';
+      document.getElementById('stock-qty-label').textContent = type === 'IN' ? 'Số lượng nhập (kg / cái)' : 'Số lượng hỏng bỏ (kg / cái)';
+      document.getElementById('stock-price-group').style.display = type === 'IN' ? 'block' : 'none';
+
+      const sel = document.getElementById('stock-ing-select');
+      sel.innerHTML = appState.inventory.map(i => `<option value="${i.id}">${i.name} (Tồn: ${i.stock} ${i.unit})</option>`).join('');
+      onStockIngChange();
+      document.getElementById('stock-modal').classList.remove('hidden');
+    }
+
+    function onStockIngChange() {
+      const id = document.getElementById('stock-ing-select').value;
+      const ing = appState.inventory.find(i => i.id === id);
+      if (ing) document.getElementById('stock-price-input').value = ing.price;
+    }
+
+    function handleStockTransaction(e) {
+      e.preventDefault();
+      const type = document.getElementById('stock-tx-type').value;
+      const id = document.getElementById('stock-ing-select').value;
+      const qty = Number(document.getElementById('stock-qty-input').value);
+      const price = Number(document.getElementById('stock-price-input').value);
+
+      const ing = appState.inventory.find(i => i.id === id);
+      if (!ing || qty <= 0) return;
+
+      if (type === 'IN') {
+        ing.stock = Number((ing.stock + qty).toFixed(2));
+        if (price > 0) ing.price = price;
+        showToast(`Đã nhập thêm ${qty} ${ing.unit} ${ing.name}!`, 'success');
+      } else {
+        ing.stock = Math.max(0, Number((ing.stock - qty).toFixed(2)));
+        showToast(`Đã trừ hao hụt ${qty} ${ing.unit} ${ing.name}!`, 'warning');
+      }
+
+      document.getElementById('stock-qty-input').value = '';
+      closeModal('stock-modal');
+      saveState();
+      renderInventoryTable();
+    }
+
+    // ==================== 9. CRM & WEEKLY SUBSCRIPTION ====================
+    function renderCrmSection() {
+      const weeklySubs = appState.customers.filter(c => c.weeklyActive);
+      const subContainer = document.getElementById('weekly-sub-cards');
+
+      if (weeklySubs.length === 0) {
+        subContainer.innerHTML = `<p class="text-sm text-gray-500 col-span-full">Chưa có khách nào đăng ký gói Combo Tuần.</p>`;
+      } else {
+        subContainer.innerHTML = weeklySubs.map(c => {
+          const pct = Math.min(100, Math.round((c.weeklyDelivered / c.weeklyTotal) * 100));
+          return `
+            <div class="rounded-xl p-4 border border-terracotta-100 bg-terracotta-50/40 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-gray-900 text-sm">${c.name}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-terracotta-100 text-terracotta-600">${c.weeklyDelivered}/${c.weeklyTotal} hộp</span>
+                </div>
+                <div class="text-xs text-gray-500 mt-0.5">${c.phone} • ${c.pref}</div>
+                <div class="w-full bg-gray-200 rounded-full h-2 mt-2.5 overflow-hidden">
+                  <div class="bg-terracotta-500 h-2 rounded-full transition-all" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-terracotta-100">
+                <span class="text-[11px] text-gray-500">Giao sáng 07h30</span>
+                <button onclick="deliverWeeklyBox('${c.id}')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-sage-700 hover:bg-sage-800 text-white transition">
+                  <i class="fa-solid fa-check mr-1"></i>Giao 1 hộp hôm nay
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const tbody = document.getElementById('crm-table-body');
+      tbody.innerHTML = appState.customers.map(c => {
+        const canRedeem = (c.points || 0) >= 5;
+        return `
+          <tr class="hover:bg-sage-50/40">
+            <td class="px-5 py-3 font-semibold text-gray-900">${c.name}</td>
+            <td class="px-5 py-3 text-gray-600">${c.phone || '-'}</td>
+            <td class="px-5 py-3 text-xs text-gray-600">${c.pref || '-'}</td>
+            <td class="px-5 py-3 text-center">
+              ${c.weeklyActive
+                ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-terracotta-100 text-terracotta-600">Đang chạy (${c.weeklyDelivered}/5)</span>`
+                : `<button onclick="activateWeeklyForCustomer('${c.id}')" class="text-xs text-sage-700 hover:underline font-medium">+ Đăng ký 185K</button>`
+              }
+            </td>
+            <td class="px-5 py-3 text-center">
+              <span class="font-bold ${canRedeem ? 'text-emerald-600' : 'text-gray-700'}">${c.points || 0} / 5 hộp</span>
+            </td>
+            <td class="px-5 py-3 text-right">
+              ${canRedeem
+                ? `<button onclick="redeemCustomerGift('${c.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">Đổi quà tặng (-5đ)</button>`
+                : `<span class="text-xs text-gray-400">Tích đủ 5 đổi 1</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openCustomerModal() {
+      document.getElementById('customer-modal').classList.remove('hidden');
+    }
+
+    function handleSaveCustomer(e) {
+      e.preventDefault();
+      const name = document.getElementById('cust-name').value.trim();
+      const phone = document.getElementById('cust-phone').value.trim();
+      const pref = document.getElementById('cust-pref').value.trim();
+      const weeklyActive = document.getElementById('cust-weekly-active').checked;
+
+      const newCust = {
+        id: 'KH' + String(appState.customers.length + 1).padStart(2, '0'),
+        name,
+        phone,
+        pref: pref || 'Mix đa dạng',
+        points: weeklyActive ? 5 : 0,
+        weeklyActive,
+        weeklyDelivered: 0,
+        weeklyTotal: 5
+      };
+      appState.customers.unshift(newCust);
+
+      if (weeklyActive) {
+        const now = new Date();
+        appState.orders.unshift({
+          id: 'DH-' + Math.floor(1000 + Math.random() * 9000),
+          date: now.toISOString().split('T')[0],
+          time: now.toTimeString().slice(0, 5),
+          customer: name,
+          phone,
+          channel: 'Zalo Cư Dân',
+          slot: '07h30 Sáng',
+          items: [{ productId: 'WEEKLY', qty: 1, price: 185000 }],
+          subtotal: 185000,
+          shipping: 0,
+          appFee: 0,
+          total: 185000,
+          cogs: calculateSetCost('WEEKLY'),
+          status: 'Hoàn thành',
+          note: 'Đăng ký gói Combo Tuần 5 hộp'
+        });
+      }
+
+      e.target.reset();
+      closeModal('customer-modal');
+      saveState();
+      renderCrmSection();
+      showToast('Đã thêm thông tin cư dân thành công!', 'success');
+    }
+
+    function deliverWeeklyBox(custId) {
+      const cust = appState.customers.find(c => c.id === custId);
+      if (!cust) return;
+      cust.weeklyDelivered += 1;
+      // Deduct 1 average box (SET1) from inventory
+      deductInventoryForOrder([{ productId: 'SET1', qty: 1 }]);
+      if (cust.weeklyDelivered >= cust.weeklyTotal) {
+        cust.weeklyActive = false;
+        showToast(`Đã hoàn tất đủ 5/5 hộp gói Combo Tuần cho ${cust.name}!`, 'success');
+      } else {
+        showToast(`Đã ghi nhận giao hộp ${cust.weeklyDelivered}/5 cho ${cust.name}!`, 'success');
+      }
+      saveState();
+      renderCrmSection();
+    }
+
+    function activateWeeklyForCustomer(custId) {
+      const cust = appState.customers.find(c => c.id === custId);
+      if (!cust) return;
+      cust.weeklyActive = true;
+      cust.weeklyDelivered = 0;
+      cust.weeklyTotal = 5;
+      cust.points = (cust.points || 0) + 5;
+
+      const now = new Date();
+      appState.orders.unshift({
+        id: 'DH-' + Math.floor(1000 + Math.random() * 9000),
+        date: now.toISOString().split('T')[0],
+        time: now.toTimeString().slice(0, 5),
+        customer: cust.name,
+        phone: cust.phone,
+        channel: 'Zalo Cư Dân',
+        slot: '07h30 Sáng',
+        items: [{ productId: 'WEEKLY', qty: 1, price: 185000 }],
+        subtotal: 185000,
+        shipping: 0,
+        appFee: 0,
+        total: 185000,
+        cogs: calculateSetCost('WEEKLY'),
+        status: 'Hoàn thành',
+        note: 'Gia hạn gói Combo Tuần 5 hộp'
+      });
+
+      saveState();
+      renderCrmSection();
+      showToast(`Đã kích hoạt gói Combo Tuần 185K cho ${cust.name}!`, 'success');
+    }
+
+    function redeemCustomerGift(custId) {
+      const cust = appState.customers.find(c => c.id === custId);
+      if (!cust || cust.points < 5) return;
+      cust.points -= 5;
+      saveState();
+      renderCrmSection();
+      showToast(`Đã đổi 1 phần quà/hộp tặng miễn phí cho ${cust.name}!`, 'success');
+    }
+
+    // ==================== 10. GOOGLE SHEETS TWO-WAY SYNC ====================
+    function saveSheetConfig() {
+      appState.sheetConfig.url = document.getElementById('gs-url-input').value.trim();
+      appState.sheetConfig.autoSync = document.getElementById('gs-auto-sync').checked;
+      saveState(false);
+      updateSyncUIStatus();
+    }
+
+    function updateSyncUIStatus() {
+      const hasUrl = !!appState.sheetConfig.url;
+      const dot = document.getElementById('sync-status-dot');
+      const text = document.getElementById('sync-status-text');
+      const mobBadge = document.getElementById('mobile-sync-badge');
+
+      if (hasUrl) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        text.textContent = appState.sheetConfig.autoSync ? 'Google Sheets (Tự động)' : 'Google Sheets (Đã kết nối)';
+        mobBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Sheets`;
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        text.textContent = 'Chế độ LocalStorage';
+        mobBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Local`;
+      }
+    }
+
+    async function saveAndTestSheetConnection() {
+      saveSheetConfig();
+      const url = appState.sheetConfig.url;
+      if (!url) {
+        showToast('Vui lòng nhập URL Web App của Google Apps Script!', 'warning');
+        return;
+      }
+      showToast('Đang kiểm tra kết nối tới Google Sheets...', 'info');
+      try {
+        const res = await fetch(`${url}?action=ping`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          showToast(data.message || 'Kết nối Google Sheets thành công!', 'success');
+        } else {
+          showToast('Phản hồi không hợp lệ từ Google Sheets.', 'error');
+        }
+      } catch (err) {
+        showToast('Không thể kết nối. Hãy kiểm tra quyền truy cập "Anyone" khi Deploy Apps Script!', 'error');
+      }
+    }
+
+    async function syncPushToSheets(silent = false) {
+      const url = appState.sheetConfig.url;
+      if (!url) {
+        if (!silent) showToast('Chưa cấu hình URL Google Sheets. Dữ liệu đang lưu tại máy.', 'warning');
+        return;
+      }
+      if (!silent) showToast('Đang đẩy dữ liệu lên Google Sheets...', 'info');
+
+      // Flatten BOM for Google Sheet table format
+      const flatBom = [];
+      Object.keys(appState.bom).forEach(setId => {
+        (appState.bom[setId] || []).forEach(item => {
+          flatBom.push({ setId, ingId: item.ingId, qty: item.qty });
+        });
+      });
+
+      const payload = {
+        orders: appState.orders,
+        inventory: appState.inventory,
+        bom: flatBom,
+        customers: appState.customers
+      };
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!silent) showToast('Đã đồng bộ đẩy dữ liệu lên 4 tab Google Sheets thành công!', 'success');
+      } catch (err) {
+        if (!silent) showToast('Lỗi khi đẩy dữ liệu lên Google Sheets!', 'error');
+      }
+    }
+
+    async function syncPullFromSheets() {
+      const url = appState.sheetConfig.url;
+      if (!url) {
+        showToast('Vui lòng nhập URL Google Sheets ở tab Kết Nối trước!', 'warning');
+        return;
+      }
+      showToast('Đang tải dữ liệu từ Google Sheets về...', 'info');
+      try {
+        const res = await fetch(`${url}?action=pull`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          if (Array.isArray(data.orders) && data.orders.length) appState.orders = data.orders;
+          if (Array.isArray(data.inventory) && data.inventory.length) appState.inventory = data.inventory;
+          if (Array.isArray(data.customers) && data.customers.length) appState.customers = data.customers;
+          if (Array.isArray(data.bom) && data.bom.length) {
+            const rebuiltBom = {};
+            data.bom.forEach(row => {
+              if (!rebuiltBom[row.setId]) rebuiltBom[row.setId] = [];
+              rebuiltBom[row.setId].push({ ingId: row.ingId, qty: Number(row.qty) });
+            });
+            appState.bom = rebuiltBom;
+          }
+          saveState(false);
+          renderAll();
+          showToast('Đã tải và cập nhật dữ liệu mới nhất từ Google Sheets!', 'success');
+        }
+      } catch (err) {
+        showToast('Không thể tải dữ liệu từ Google Sheets!', 'error');
+      }
+    }
+
+    function copyAppsScriptCode() {
+      const code = document.getElementById('apps-script-code').innerText;
+      const textarea = document.createElement('textarea');
+      textarea.value = code;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('Đã sao chép mã Google Apps Script vào bộ nhớ tạm!', 'success');
+    }
+
+    // ==================== 11. BOOTSTRAP ====================
+    function renderAll() {
+      updateBadges();
+      renderDashboard();
+      renderOrderProductSelector();
+      renderOrdersList();
+      renderBomSection();
+      renderInventoryTable();
+      renderCrmSection();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
