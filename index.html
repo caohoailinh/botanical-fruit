@@ -1367,9 +1367,8 @@ function writeBomSheet(ss, sheetName, bomArray) {
   }
 }
 
-// Hàm đọc riêng cho Dinh_Luong_Set: Trả về đầy đủ các key phổ biến để Frontend luôn đọc được
+// Hàm đọc riêng cho Dinh_Luong_Set: Trả về đúng cấu trúc Object { SetId: [ { ingId, qty } ] } cho Frontend
 function readBomSheet(ss, sheetName) {
-  // 1. Tìm sheet không phân biệt chữ hoa, chữ thường và bỏ qua dấu cách thừa
   var sheets = ss.getSheets();
   var sheet = null;
   var targetName = sheetName.toLowerCase().trim();
@@ -1381,12 +1380,12 @@ function readBomSheet(ss, sheetName) {
     }
   }
   
-  if (!sheet) return [];
+  // Trả về Object rỗng {} thay vì Mảng []
+  if (!sheet) return {};
   var data = sheet.getDataRange().getValues();
-  if (data.length < 2) return [];
+  if (data.length < 2) return {};
 
-  var grouped = {};
-  var orderKeys = [];
+  var bomMap = {};
 
   for (var i = 1; i < data.length; i++) {
     var sId = data[i][0];
@@ -1396,37 +1395,18 @@ function readBomSheet(ss, sheetName) {
     if (sId === '' || sId === null || sId === undefined) continue;
     var key = String(sId).trim();
 
-    if (!grouped[key]) {
-      grouped[key] = {
-        // Bổ sung đầy đủ các tên key có thể dùng cho mã Set/Sản phẩm
-        setId: key,
-        SetId: key,
-        id: key,
-        productId: key,
-        maSet: key,
-        items: []
-      };
-      orderKeys.push(key);
+    if (!bomMap[key]) {
+      bomMap[key] = [];
     }
 
     var numQty = Number(qtyVal) || 0;
-    grouped[key].items.push({
-      itemId: itemVal,
-      materialId: itemVal,
-      nguyenLieuId: itemVal,
-      items: itemVal,
-      id: itemVal,
-      name: itemVal,
-      qty: numQty,
-      Qty: numQty,
-      quantity: numQty,
-      soLuong: numQty
+    bomMap[key].push({
+      ingId: String(itemVal).trim(), // Khớp chính xác biến item.ingId ở Frontend
+      qty: numQty                    // Khớp chính xác biến item.qty ở Frontend
     });
   }
 
-  return orderKeys.map(function(k) {
-    return grouped[k];
-  });
+  return bomMap;
 }
 
 function writeSheetData(ss, sheetName, dataArray) {
